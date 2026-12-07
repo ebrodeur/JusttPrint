@@ -1,7 +1,8 @@
 #!/bin/bash
 # Fork-only (ebrodeur/JusttPrint): update the JusttPrint Compose Manager stack to the newest
-# ghcr.io/ebrodeur/justtprint:deploy image. Run on a schedule by the User Scripts plugin
-# (script name: justtprint-update). Does nothing when the image hasn't changed.
+# ghcr.io/ebrodeur/justtprint:deploy image, once its build has finished. Run over SSH after a
+# push to `deploy`: ssh root@<server> bash -s < unraid/update-justtprint.sh
+# Does nothing when the image hasn't changed.
 set -euo pipefail
 
 STACK=/boot/config/plugins/compose.manager/projects/justtprint
