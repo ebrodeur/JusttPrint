@@ -63,6 +63,8 @@ const setting = (key) => {
   }
 };
 const escapeLike = (text) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+/** Fork-only: the Originals folder (JUSTTPRINT_ORIGINALS_DIR) is never organized (library-roles.js). */
+const isOriginals = (dir) => require('../core/library-roles').isOriginals(dir);
 
 /** The folder made inside the first STL Home folder when no Upload folder is chosen. */
 const DEFAULT_UPLOAD_NAME = 'Uploads';
@@ -104,13 +106,13 @@ function destination() {
 
 /** Whether a model's file is waiting in the Upload folder. */
 function isWaiting(filePath, inbox = uploadFolder()) {
-  if (!inbox || !filePath || String(filePath).startsWith('url::')) return false;
+  if (!inbox || !filePath || String(filePath).startsWith('url::') || isOriginals(inbox)) return false;
   return require('./server-paths').isInsideOrSame(String(filePath).split('::')[0], inbox);
 }
 
 /** How many models are waiting in the Upload folder. */
 function waitingCount(inbox = uploadFolder()) {
-  if (!inbox || !database.db) return 0;
+  if (!inbox || !database.db || isOriginals(inbox)) return 0;
   return Number(database.db.prepare("SELECT COUNT(*) AS n FROM models WHERE filePath LIKE ? ESCAPE '\\'").get(`${escapeLike(inbox)}${path.sep}%`).n) || 0;
 }
 
@@ -152,7 +154,7 @@ function info() {
     options: organizeOptions(),
     // Set by Docker (JUSTTPRINT_UPLOAD_FOLDER / JUSTTPRINT_ORGANIZE_DESTINATION): applied on every start, over the settings.
     fromEnv: {
-      uploadFolder: !!String(process.env.JUSTTPRINT_UPLOAD_FOLDER || '').trim(),
+      uploadFolder: !!String(process.env.JUSTTPRINT_UPLOAD_FOLDER || '').trim() || !!require('../core/library-roles').originalsFolder(),
       destination: !!String(process.env.JUSTTPRINT_ORGANIZE_DESTINATION || '').trim()
     },
     layerChoices: Object.entries(LAYERS).map(([id, layer]) => ({ id, label: layer.label }))
@@ -530,6 +532,8 @@ function start({ by = null, event = null, puterSignedIn = false } = {}) {
   const inbox = uploadFolder();
   const dest = destination();
   if (!inbox) throw new Error('Choose the scanned directory (the Upload folder) first (Settings → Scanning → Organize)');
+  if (isOriginals(inbox))
+    throw new Error('The Upload folder is your Originals folder (JUSTTPRINT_ORIGINALS_DIR): Organize Uploads never moves models out of it');
   // The default Uploads folder is made when first needed; a chosen one that is gone (an unmounted share) is an error.
   if (!setting(UPLOAD_SETTING)) fs.mkdirSync(inbox, { recursive: true });
   if (!fs.existsSync(inbox)) throw new Error(`The Upload folder is not there: ${inbox}`);
