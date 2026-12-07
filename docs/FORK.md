@@ -2,7 +2,7 @@
 title: ebrodeur/JusttPrint fork
 description: How this friendly fork of ngolston/JusttPrint is laid out, kept in sync, built for the server, and how changes go back upstream.
 project: JusttPrint (fork)
-last_updated: 2026-12-06
+last_updated: 2026-12-07
 ---
 
 # ebrodeur/JusttPrint: fork guide
@@ -67,7 +67,7 @@ git push origin main                  # or: gh repo sync ebrodeur/JusttPrint -b 
 git switch deploy
 git merge main                        # merge, don't rebase: deploy is published and tagged by SHA
 npm ci && npm test                    # resolve conflicts first if any
-git push origin deploy                  # builds and pushes :deploy
+git push origin deploy                # builds and pushes :deploy
 ```
 
 Then close the `upstream-sync` issue, and update the container on the server. Before an update that upgrades the database, back up `appdata/justtprint`.
@@ -143,6 +143,7 @@ Gap table for Eric's needs:
 - Forked to `ebrodeur/JusttPrint` (default branch only). Remotes are set, and the upstream push URL is disabled.
 - Issues and Actions are enabled, the Docs site workflow is disabled, and **`deploy` is the default branch**.
 - `deploy` was created from `main` @ `075c325` (v10.22.0), with the files listed above.
+- 2026-12-07: the branch, the image tag and the workflow were renamed to the generic `deploy`, so the server's name is not public. The history was rewritten to match.
 
 ### Features built before deploying, 2026-12-06
 
