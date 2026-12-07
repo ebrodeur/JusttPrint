@@ -169,18 +169,24 @@ Still open, and not done:
 - A full "protected folders" guard on Originals: block Rename, Tidy, Organize Library and Upload New Version there. Deferred by Eric.
 - Applying the name format to Organize's `Category/Subcategory/Title` layout.
 
-### Next: Phase 3, deploy on the server
+### Phase 3: deploy on the server, 2026-12-07
 
-1. Find out how to reach the server over SSH.
-2. Inspect the server read-only: shares, appdata, containers, ports (Thingport, Bambuddy, and 5000, which is upstream's default) and free disk space. Check the CPU architecture too; the image is amd64 only.
-3. Propose a layout. Mount only `/mnt/user/printer_models` and appdata, not all of `/mnt/user`:
-   - App Data `/mnt/user/appdata/justtprint` → `/root/.config/justtprint`
-   - `JUSTTPRINT_ORIGINALS_DIR=/mnt/user/printer_models/Originals`
-   - `JUSTTPRINT_MODIFIED_DIR=/mnt/user/printer_models/Modified`
-   - `JUSTTPRINT_VERSIONS_DIR=/mnt/user/printer_models/Versions`
-   - `JUSTTPRINT_TRASH_DIR=/mnt/user/printer_models/.Trash`
-   - `JUSTTPRINT_BACKUP_DIR` (an existing setting), for example `/mnt/user/backups/justtprint`
-   - `JUSTTPRINT_FOLDER_FORMAT=[{Site}] {Designer} [{Site Id}] {Title}`
-   - `JUSTTPRINT_KEEP_SITE_FILE_NAMES=true`
-   - `JUSTTPRINT_FILE_TYPES=step,igs,f3d,f3z,scad,fcstd,obj,ply,amf,gcode,chitubox,lys`
-4. Unraid side: give Eric's SMB user read-only access to the Originals share or folder.
+The server is Unraid 7.2 on x86_64. Port 5000 was free; Thingport (9123) and Bambuddy (8000, host network) don't clash.
+
+- **How it runs:** a Compose Manager stack, `unraid/compose.yaml`, in `/boot/config/plugins/compose.manager/projects/justtprint/`. It starts with the array. The Unraid template (`unraid/justtprint-fork.xml`) is for later, once the fork is stable.
+- **Updating:** after a push to `deploy` and its image build, run `unraid/update-justtprint.sh` on the server over SSH. It pulls `:deploy`, recreates the container only if the image changed, and removes this fork's old images.
+- **Admin password:** `JUSTTPRINT_PASSWORD` in the stack's `.env` (Compose Manager → Edit Stack → Environment Variables). It's never in the repo.
+- **Folders:**
+  - `printer_models` share (cache_ssd, then the array; not exported as a whole), mounted at the same path inside the container: `Originals`, `Modified`, `Versions`, `.Trash`.
+  - App Data `/mnt/user/appdata/justtprint` → `/root/.config/justtprint`.
+  - Daily database backups (7 kept) in `/mnt/user/Backups/system/local/justtprint`.
+- **Network shares** (SMB Extras, `/boot/config/smb-extra.conf`, loaded without stopping the array):
+  - `printer_models-Originals`: read-only for Eric's user.
+  - `printer_models-Modified`: read/write for Eric's user; files are saved as `nobody:users` so the container can use them.
+- **Checked:** every setting from the stack was applied at start, Originals and Modified were found and watched, the container is healthy, and the web UI answers on port 5000. The update script was tested: it moved the stack to a new image and kept the database, and a second run did nothing.
+
+### Next
+
+- Phase 4: test imports from MakerWorld, Printables and Thingiverse (Eric signs in to the sites in the app), plus a backup and a restore.
+- Phase 5: `docs/BACKLOG.md`.
+- Draft upstream PRs for `feat/folder-name-format` and `feat/storage-folders`, with Eric's OK.
