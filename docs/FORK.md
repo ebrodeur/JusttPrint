@@ -30,6 +30,9 @@ Fork-only files on `deploy`, all new files, so they don't conflict with upstream
 - `.github/workflows/deploy-image.yml`: builds, smoke-tests and pushes the image.
 - `.github/workflows/upstream-watch.yml`: a weekly check for new upstream commits.
 - `docs/FORK.md`: this file.
+- `unraid/compose.yaml`: the Compose Manager stack the server runs for now.
+- `unraid/update-justtprint.sh`: pulls the newest `:deploy` image and restarts the stack when it changed (run by User Scripts).
+- `unraid/justtprint-fork.xml`: an Unraid template with the same settings, for when the fork is stable.
 - A short fork note at the top of `CLAUDE.md`. It is the only edit to an upstream file.
 
 Repo settings, which are not in files:

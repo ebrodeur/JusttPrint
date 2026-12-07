@@ -1,0 +1,47 @@
+# Fork-only (ebrodeur/JusttPrint): JusttPrint as an Unraid Compose Manager stack, running the
+# :deploy image with the Originals / Modified layout from docs/FORK.md. Used until the fork is
+# stable; then unraid/justtprint-fork.xml (an Unraid template) replaces it.
+#
+# Stack folder: /boot/config/plugins/compose.manager/projects/justtprint/
+# Update to the newest :deploy image:
+#   docker compose -p justtprint -f compose.yaml -f compose.override.yaml pull
+#   docker compose -p justtprint -f compose.yaml -f compose.override.yaml up -d
+#
+# The admin password is not in this file: set JUSTTPRINT_PASSWORD in the stack's .env
+# (Compose Manager: Edit Stack -> Environment Variables). Left empty, a random one is printed
+# once in the container log on first start.
+services:
+  justtprint:
+    image: ghcr.io/ebrodeur/justtprint:deploy
+    container_name: JusttPrint
+    restart: unless-stopped
+    ports:
+      - '${WEB_PORT:-5000}:5000'
+    mem_limit: 8g
+    mem_reservation: 1g
+    volumes:
+      - /mnt/user/appdata/justtprint:/root/.config/justtprint
+      # Same paths inside the container, so the paths JusttPrint stores match the server's.
+      - /mnt/user/3dmodels:/mnt/user/3dmodels
+      - /mnt/user/Backups/system/local/justtprint:/mnt/user/Backups/system/local/justtprint
+    environment:
+      PUID: '99'
+      PGID: '100'
+      TZ: ${TZ:-}
+      JUSTTPRINT_USERNAME: ${JUSTTPRINT_USERNAME:-admin}
+      JUSTTPRINT_PASSWORD: ${JUSTTPRINT_PASSWORD:-}
+      JUSTTPRINT_ORIGINALS_DIR: /mnt/user/3dmodels/Originals
+      JUSTTPRINT_MODIFIED_DIR: /mnt/user/3dmodels/Modified
+      JUSTTPRINT_VERSIONS_DIR: /mnt/user/3dmodels/Versions
+      JUSTTPRINT_TRASH_DIR: /mnt/user/3dmodels/.Trash
+      STL_HOME: /mnt/user/3dmodels/Originals,/mnt/user/3dmodels/Modified
+      JUSTTPRINT_FOLDER_FORMAT: '[{Site}] {Designer} [{Site Id}] {Title}'
+      JUSTTPRINT_KEEP_SITE_FILE_NAMES: 'true'
+      JUSTTPRINT_FILE_TYPES: step,igs,f3d,f3z,scad,fcstd,obj,ply,amf,gcode,chitubox,lys
+      JUSTTPRINT_AUTO_BACKUP: 'true'
+      JUSTTPRINT_BACKUP_DIR: /mnt/user/Backups/system/local/justtprint
+      JUSTTPRINT_LOG_LEVEL: info
+    labels:
+      net.unraid.docker.icon: https://raw.githubusercontent.com/ebrodeur/JusttPrint/deploy/assets/pwa-icon-512.png
+      net.unraid.docker.webui: http://[IP]:[PORT:5000]/
+      net.unraid.docker.shell: bash
