@@ -150,6 +150,24 @@ async function main() {
   history.replaceWithUpload(file, uploaded);
   const dir = history.versionsDir(id);
   assert.ok(fs.readdirSync(dir).length);
+  assert.strictEqual(dir, path.join(tmp, 'data', 'versions', String(id)), 'next to the database by default');
+
+  // JUSTTPRINT_VERSIONS_DIR: kept versions go to a folder of their own, not into the library.
+  const putSetting = (key, value) => database.db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(key, value);
+  const kept = path.join(tmp, 'Versions');
+  putSetting('versionsDirectory', kept);
+  assert.strictEqual(history.versionsDir(id), path.join(kept, String(id)));
+  const third = path.join(lib, 'Lion (3).stl');
+  fs.writeFileSync(third, 'version three');
+  history.replaceWithUpload(file, third, { by: 'ace' });
+  assert.ok(fs.readdirSync(path.join(kept, String(id))).length === 1, 'the replaced file is kept there');
+  putSetting('stlHomeDirectories', JSON.stringify([lib]));
+  putSetting('versionsDirectory', path.join(lib, 'versions'));
+  assert.strictEqual(history.versionsDir(id), path.join(tmp, 'data', 'versions', String(id)), 'a folder a scan looks in is not used');
+  putSetting('versionsDirectory', path.join(lib, '.versions'));
+  assert.strictEqual(history.versionsDir(id), path.join(lib, '.versions', String(id)), 'a hidden folder is never scanned');
+  putSetting('versionsDirectory', '');
+
   database.db.prepare('DELETE FROM models WHERE id = ?').run(id);
   assert.strictEqual(database.db.prepare('SELECT COUNT(*) AS n FROM model_changes').get().n, 0);
   assert.strictEqual(database.db.prepare('SELECT COUNT(*) AS n FROM model_versions').get().n, 0);

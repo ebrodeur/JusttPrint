@@ -18,7 +18,6 @@
 const fs = require('fs');
 const path = require('path');
 const database = require('../core/database');
-const { getDatabasePath } = require('../core/db-path');
 
 /** The details whose changes are written down, and how each reads. */
 const TRACKED = ['fileName', 'designer', 'source', 'title', 'license', 'notes', 'description', 'tags', 'rating', 'categories'];
@@ -74,7 +73,7 @@ function table() {
 /** Kept files of models no longer in the library (their rows went with the model). */
 function sweepOrphans() {
   try {
-    const root = path.join(path.dirname(getDatabasePath()), 'versions');
+    const root = require('./storage-folders').versionsRoot();
     if (!fs.existsSync(root)) return;
     const known = new Set(
       database.db
@@ -92,7 +91,7 @@ function sweepOrphans() {
 
 /** Where a model's earlier versions are kept. */
 function versionsDir(modelId) {
-  return path.join(path.dirname(getDatabasePath()), 'versions', String(Number(modelId)));
+  return path.join(require('./storage-folders').versionsRoot(), String(Number(modelId)));
 }
 
 function modelFor(filePath) {

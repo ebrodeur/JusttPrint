@@ -83,6 +83,9 @@ const ENV_SETTINGS = [
   // Downloads from model links (src/core/name-format.js, src/server/site-details.js): the model folder's name, and keeping the site's file names.
   ['JUSTTPRINT_FOLDER_FORMAT', 'modelFolderFormat', (value) => require('./name-format').cleanFormat(value)],
   ['JUSTTPRINT_KEEP_SITE_FILE_NAMES', 'keepSiteFileNames', parseBoolean],
+  // Kept versions and the trash, off the data folder (src/server/storage-folders.js).
+  ['JUSTTPRINT_VERSIONS_DIR', 'versionsDirectory', (value) => containerFolder(value)],
+  ['JUSTTPRINT_TRASH_DIR', 'trashDirectory', (value) => containerFolder(value)],
   [
     'JUSTTPRINT_BACKUP_DIR',
     'autoBackupDirectory',
