@@ -103,6 +103,8 @@ function applyEnvironment() {
   applyStlHomeExcludeEnvIfNeeded(process.env.STL_HOME_EXCLUDE);
   applyDockerEnvSettingIfNeeded('serverHttpPort', process.env.JUSTTPRINT_PORT);
   applyEnvSettings();
+  // Fork-only: JUSTTPRINT_ORIGINALS_DIR / JUSTTPRINT_MODIFIED_DIR (library-roles.js).
+  require('../core/library-roles').applyLibraryRoles();
 }
 
 async function start() {
