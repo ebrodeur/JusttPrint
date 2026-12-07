@@ -1,5 +1,7 @@
 # JusttPrint
 
+> **Fork note (ebrodeur/JusttPrint):** in this fork, `origin` is ebrodeur/JusttPrint and `upstream` is ngolston/JusttPrint. The push, release and Docker Hub rules below are the upstream maintainer's and do not apply here. Never push to, or open issues, PRs or releases on, ngolston/JusttPrint without Eric's explicit approval, and never push to Docker Hub. Follow [docs/FORK.md](docs/FORK.md) for branches, syncing and the contribution policy.
+
 ## Only push to ngolston/JusttPrint
 
 All work goes to https://github.com/ngolston/JusttPrint (`origin`). Never push, open pull requests, create releases or issues, or call the API on any other GitHub repository, including the upstream project this was forked from. A local `.git/hooks/pre-push` hook also refuses pushes to the upstream repository.

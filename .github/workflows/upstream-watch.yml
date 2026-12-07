@@ -1,0 +1,69 @@
+# Fork-only (ebrodeur/JusttPrint): once a week, check whether ngolston/JusttPrint `main`
+# has commits this fork's `main` doesn't, and open one `upstream-sync` issue if so.
+# See docs/FORK.md for how to bring the changes in.
+name: upstream watch
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  UPSTREAM: ngolston/JusttPrint
+  LABEL: upstream-sync
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare and open an issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          upstream_owner="${UPSTREAM%%/*}"
+          # Commits on upstream main that this fork's main doesn't have.
+          cmp="$(gh api "repos/$REPO/compare/main...${upstream_owner}:main")"
+          ahead="$(jq -r '.ahead_by' <<<"$cmp")"
+          echo "upstream/main is $ahead commit(s) ahead of $REPO main"
+          if [ "$ahead" = "0" ]; then exit 0; fi
+
+          open="$(gh issue list -R "$REPO" --label "$LABEL" --state open --json number --jq 'length' 2>/dev/null || echo 0)"
+          if [ "$open" != "0" ]; then
+            echo "An open $LABEL issue already exists; not opening another."
+            exit 0
+          fi
+
+          gh label create "$LABEL" -R "$REPO" --color 0E8A16 \
+            --description "New commits on upstream main" 2>/dev/null || true
+
+          release="$(gh release view -R "$UPSTREAM" --json tagName,publishedAt,url \
+            --jq '"\(.tagName) (\(.publishedAt[0:10])): \(.url)"' 2>/dev/null || echo 'none')"
+          commits="$(jq -r '.commits | reverse | .[:50][] |
+            "- `\(.sha[0:7])` \(.commit.author.date[0:10]) \(.commit.message | split("\n")[0])"' <<<"$cmp")"
+
+          {
+            echo "Upstream [$UPSTREAM](https://github.com/$UPSTREAM) \`main\` is **$ahead commit(s)** ahead of this fork's \`main\`."
+            echo
+            echo "Latest upstream release: $release"
+            echo
+            echo "### New commits (newest first, at most 50)"
+            echo "$commits"
+            echo
+            echo "### Bring them in (see docs/FORK.md)"
+            echo '```sh'
+            echo 'git fetch upstream'
+            echo 'git switch main && git merge --ff-only upstream/main && git push origin main'
+            echo 'git switch deploy && git merge main   # resolve conflicts, run npm test'
+            echo 'git push origin deploy                # builds the ghcr.io :deploy image'
+            echo '```'
+            echo 'Close this issue once `deploy` is updated.'
+          } > body.md
+          gh issue create -R "$REPO" --label "$LABEL" \
+            --title "Upstream has $ahead new commit(s) ($(date -u +%F))" \
+            --body-file body.md
