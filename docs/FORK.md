@@ -148,9 +148,9 @@ Gap table for Eric's needs:
 
 1. Find out how to reach the server over SSH.
 2. Inspect the server read-only: shares, appdata, containers, ports (Thingport, Bambuddy, and 5000, which is upstream's default) and free disk space. Check the CPU architecture too; the image is amd64 only.
-3. Propose a layout, mounting only `/mnt/user/Models` (not all of `/mnt/user`):
-   - `JUSTTPRINT_UPLOAD_FOLDER=/mnt/user/Models/Originals`
-   - `STL_HOME=/mnt/user/Models/Originals,/mnt/user/Models/Modified`
+3. Propose a layout, mounting only `/mnt/user/3dmodels` (not all of `/mnt/user`):
+   - `JUSTTPRINT_UPLOAD_FOLDER=/mnt/user/3dmodels/Originals`
+   - `STL_HOME=/mnt/user/3dmodels/Originals,/mnt/user/3dmodels/Modified`
    - `JUSTTPRINT_ORGANIZE_DESTINATION` pointing outside `Originals`
    - `JUSTTPRINT_FILE_TYPES=step,igs,f3d,f3z,scad,fcstd,obj,ply,amf,gcode,chitubox,lys`
 4. Consider building the protected-folders flag before the first start.
