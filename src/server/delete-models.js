@@ -91,7 +91,9 @@ function freePath(wanted) {
 function moveToTrash(from) {
   const root = rootOf(from);
   const relative = path.relative(root, from);
-  const to = freePath(path.join(root, TRASH_DIR, relative.startsWith('..') ? path.basename(from) : relative));
+  // The trash folder of its library folder, else one per library folder in JUSTTPRINT_TRASH_DIR (storage-folders.js).
+  const trash = require('./storage-folders').trashFor(root, TRASH_DIR);
+  const to = freePath(path.join(trash, relative.startsWith('..') ? path.basename(from) : relative));
   fs.mkdirSync(path.dirname(to), { recursive: true });
   try {
     fs.renameSync(from, to);

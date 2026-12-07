@@ -256,7 +256,7 @@ export function MultiEditPanel() {
     const message =
       mode === 'disk'
         ? `Delete ${models} from disk? Their files are deleted for good (a model folder whose models are all chosen goes as a whole, with its pictures and documents; a model inside a ZIP deletes the whole ZIP). This cannot be undone.\n\n${list}`
-        : `Delete ${models} from the library? Their files are kept, moved to the ".JusttPrint Trash" folder of their library folder, which no scan looks in (a model folder whose models are all chosen moves as a whole; a model inside a ZIP moves the whole ZIP). Their tags, notes and history are removed.\n\n${list}`;
+        : `Delete ${models} from the library? Their files are kept, moved to the ".JusttPrint Trash" folder of their library folder (or the trash folder set with JUSTTPRINT_TRASH_DIR), which no scan looks in (a model folder whose models are all chosen moves as a whole; a model inside a ZIP moves the whole ZIP). Their tags, notes and history are removed.\n\n${list}`;
     const yes = mode === 'disk' ? 'Delete from Disk' : 'Delete from Library';
     if ((await showMessage(mode === 'disk' ? 'Delete from Disk' : 'Delete from Library', message, [yes, 'Cancel'])) !== yes) return;
     setDeleting(true);
@@ -577,7 +577,7 @@ export function MultiEditPanel() {
           )}
         </div>
         <p className="jp-meta jp-multi__note">
-          From the library: the files are kept, moved to a .JusttPrint Trash folder that is not scanned.
+          From the library: the files are kept, moved to a trash folder that is not scanned (.JusttPrint Trash, or JUSTTPRINT_TRASH_DIR).
           {canDeleteFiles ? ' From disk: deleted for good.' : ''}
         </p>
       </section>

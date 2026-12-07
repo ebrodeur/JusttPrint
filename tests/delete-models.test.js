@@ -91,6 +91,23 @@ const inLibrary = (filePath) => !!database.db.prepare('SELECT 1 FROM models WHER
     assert.ok(!fs.existsSync(other) && !inLibrary(other) && result.removed === 1);
     assert.ok(!fs.existsSync(path.join(home, TRASH_DIR, 'Designer A', 'sphere.stl')), 'not in the trash folder');
 
+    // JUSTTPRINT_TRASH_DIR: one trash folder for every library folder, a folder per library folder in it.
+    const trash = path.join(tmp, 'Trash');
+    const setTrash = (dir) => database.db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run('trashDirectory', dir);
+    setTrash(trash);
+    const elsewhere = write('Designer B', 'cone.stl');
+    add(elsewhere);
+    result = await deleteModels([elsewhere], 'library');
+    assert.strictEqual(result.items[0].to, path.join(trash, 'Models', 'Designer B', 'cone.stl'), 'kept in the trash folder of the setting');
+    assert.ok(fs.existsSync(path.join(trash, 'Models', 'Designer B', 'cone.stl')));
+    // Inside a scanned folder the kept files would come back as models: the default is used.
+    setTrash(path.join(home, 'Bin'));
+    const scannedTrash = write('Designer B', 'pyramid.stl');
+    add(scannedTrash);
+    await deleteModels([scannedTrash], 'library');
+    assert.ok(fs.existsSync(path.join(home, TRASH_DIR, 'Designer B', 'pyramid.stl')), 'not a folder a scan looks in');
+    setTrash('');
+
     // A link-only model has no file: only its record goes.
     add('url::https://www.printables.com/model/1');
     assert.strictEqual((await deleteModels(['url::https://www.printables.com/model/1'], 'library')).removed, 1);

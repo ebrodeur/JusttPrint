@@ -2,6 +2,15 @@
 
 All notable changes contributed via pull request are documented in this file.
 
+## [Unreleased]
+
+Keep version history and deleted models where you choose.
+
+**Changes:**
+- **Choose where kept versions go.** The files **Upload New Version** replaces are whole model files, kept in the data folder until now. Docker: `JUSTTPRINT_VERSIONS_DIR` puts them in a folder of your own, for example on a large drive instead of appdata. Versions kept before stay where they are.
+- **One trash folder.** Models deleted **from the library** (files kept) go to a `.JusttPrint Trash` folder at the top of each library folder. Docker: `JUSTTPRINT_TRASH_DIR` puts them all in one folder instead, with a folder per library folder inside.
+- A folder JusttPrint scans is never used for either (its files would come back as models): the log says so, and the usual place is used.
+
 ## [10.22.0] - 2026-11-30
 
 Faster starts and backups on large libraries, bigger collections from Add Links, and quicker collection pages. Fixes and speed-ups sent in by a JusttPrint user, Lupolima (pull requests #12, #14, #15, #17 and #18). Thank you!

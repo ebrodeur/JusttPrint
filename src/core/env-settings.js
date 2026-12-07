@@ -80,6 +80,9 @@ const ENV_SETTINGS = [
   // Organize (src/server/upload-inbox.js): the Upload folder every upload and download goes to, and where Organize puts models.
   ['JUSTTPRINT_UPLOAD_FOLDER', 'uploadFolder', (value) => containerFolder(value)],
   ['JUSTTPRINT_ORGANIZE_DESTINATION', 'organizeDestination', (value) => containerFolder(value)],
+  // Kept versions and the trash, off the data folder (src/server/storage-folders.js).
+  ['JUSTTPRINT_VERSIONS_DIR', 'versionsDirectory', (value) => containerFolder(value)],
+  ['JUSTTPRINT_TRASH_DIR', 'trashDirectory', (value) => containerFolder(value)],
   [
     'JUSTTPRINT_BACKUP_DIR',
     'autoBackupDirectory',
