@@ -144,13 +144,39 @@ Gap table for Eric's needs:
 - Issues and Actions are enabled, the Docs site workflow is disabled, and **`deploy` is the default branch**.
 - `deploy` was created from `main` @ `075c325` (v10.22.0), with the files listed above.
 
+### Features built before deploying, 2026-12-06
+
+Eric decided to have downloads land correctly named from the first import, and he will re-download his current models. All three features have tests, and each branch passes `npm test`. They are merged into `deploy`.
+
+| Branch | Where it goes | What it adds |
+|---|---|---|
+| `feat/folder-name-format` | Upstream candidate (draft PR) | `JUSTTPRINT_FOLDER_FORMAT`, Radarr-style tokens `{Site}` `{site}` `{Designer}` `{Designer Name}` `{Site Id}` `{Title}` `{Original Title}` `{License}` `{Import Date}`, where `/` makes nested folders. `JUSTTPRINT_KEEP_SITE_FILE_NAMES`: MakerWorld profiles keep MakerWorld's own file name, and there are no startup renames. Also in Settings → Scanning → Organize, with a live preview. |
+| `feat/storage-folders` | Upstream candidate (draft PR) | `JUSTTPRINT_VERSIONS_DIR` (the files Upload New Version replaced) and `JUSTTPRINT_TRASH_DIR` (delete-from-library), both kept out of appdata. A folder a scan would look in is refused. |
+| `feat/library-roles` | **Fork-only** | `JUSTTPRINT_ORIGINALS_DIR` becomes the Upload folder, and Organize Uploads refuses to touch it. `JUSTTPRINT_MODIFIED_DIR` is added to STL Home and is Organize's destination. |
+
+Eric's choices:
+
+- The folder format is `[{Site}] {Designer} [{Site Id}] {Title}`, flat. Example: `[Printables] jdoe [3161] Benchy Tugboat`.
+- Files keep the site's names.
+- Every model path is stored in the database as an absolute path. Settle the final paths before the first import.
+
+Still open, and not done:
+
+- A full "protected folders" guard on Originals: block Rename, Tidy, Organize Library and Upload New Version there. Deferred by Eric.
+- Applying the name format to Organize's `Category/Subcategory/Title` layout.
+
 ### Next: Phase 3, deploy on the server
 
 1. Find out how to reach the server over SSH.
 2. Inspect the server read-only: shares, appdata, containers, ports (Thingport, Bambuddy, and 5000, which is upstream's default) and free disk space. Check the CPU architecture too; the image is amd64 only.
-3. Propose a layout, mounting only `/mnt/user/3dmodels` (not all of `/mnt/user`):
-   - `JUSTTPRINT_UPLOAD_FOLDER=/mnt/user/3dmodels/Originals`
-   - `STL_HOME=/mnt/user/3dmodels/Originals,/mnt/user/3dmodels/Modified`
-   - `JUSTTPRINT_ORGANIZE_DESTINATION` pointing outside `Originals`
+3. Propose a layout. Mount only `/mnt/user/3dmodels` and appdata, not all of `/mnt/user`:
+   - App Data `/mnt/user/appdata/justtprint` → `/root/.config/justtprint`
+   - `JUSTTPRINT_ORIGINALS_DIR=/mnt/user/3dmodels/Originals`
+   - `JUSTTPRINT_MODIFIED_DIR=/mnt/user/3dmodels/Modified`
+   - `JUSTTPRINT_VERSIONS_DIR=/mnt/user/3dmodels/Versions`
+   - `JUSTTPRINT_TRASH_DIR=/mnt/user/3dmodels/.Trash`
+   - `JUSTTPRINT_BACKUP_DIR` (an existing setting), for example `/mnt/user/backups/justtprint`
+   - `JUSTTPRINT_FOLDER_FORMAT=[{Site}] {Designer} [{Site Id}] {Title}`
+   - `JUSTTPRINT_KEEP_SITE_FILE_NAMES=true`
    - `JUSTTPRINT_FILE_TYPES=step,igs,f3d,f3z,scad,fcstd,obj,ply,amf,gcode,chitubox,lys`
-4. Consider building the protected-folders flag before the first start.
+4. Unraid side: give Eric's SMB user read-only access to the Originals share or folder.
