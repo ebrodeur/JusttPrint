@@ -188,6 +188,14 @@ async function main() {
   assert.deepStrictEqual(single.saved, ['Main Parts.stl'], 'a single file keeps its name');
   assert.strictEqual(path.basename(single.mainFile), 'Main Parts.stl');
 
+  // The download folder format (JUSTTPRINT_FOLDER_FORMAT) names the folder from the site's details.
+  database.db.prepare('DELETE FROM site_files').run();
+  database.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('modelFolderFormat', '[{Site}] {Designer} [{Site Id}] {Title}')").run();
+  const formatted = await siteFiles.downloadFiles({ url: PRINTABLES, folder: library, fileIds: ['1'] }, { fetchImpl: web });
+  assert.strictEqual(path.basename(formatted.folder), '[Printables] Shapr3D [1839122] Parametric Laptop Stand', 'site, designer and number in the name');
+  database.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('modelFolderFormat', '')").run();
+  fs.rmSync(formatted.folder, { recursive: true, force: true });
+
   database.db.prepare('DELETE FROM site_files').run();
   fileHost = 'evil.example';
   await assert.rejects(

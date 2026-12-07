@@ -276,7 +276,19 @@ async function downloadFiles({ url, folder, fileIds = null }, { fetchImpl = http
       : []
   );
   const todo = chosen.filter((file) => !have.has(`file:${file.id}`));
-  const target = reused || siteDetails.makeModelFolder(parent, details);
+  // The site's full details (kept, so asked for once) name a new folder: the download folder
+  // format can use the site, the number and the designer's account.
+  const named = reused ? null : await siteDetails.getDetails(link.url, { fetchImpl }).catch(() => null);
+  const full = (named && named.details) || null;
+  const folderDetails = {
+    ...details,
+    site: link.site,
+    id: String(link.id),
+    title: (full && full.title) || details.title,
+    titleEnglish: (full && full.titleEnglish) || null,
+    designer: full && full.designer && (full.designer.handle || full.designer.name) ? full.designer : details.designer
+  };
+  const target = reused || siteDetails.makeModelFolder(parent, folderDetails);
 
   const saved = [];
   const missing = [];
@@ -327,7 +339,8 @@ async function downloadFiles({ url, folder, fileIds = null }, { fetchImpl = http
   /** @type {string | null} */
   const mainName = modelNames.length && !reused ? siteDetails.mainFileName(target, modelNames) : null;
   const finished = await siteDetails.finishFolder(target, details, link, mainName, ctx);
-  // The model's pictures, PDFs and videos from its page.
+  // The model's pictures, PDFs and videos from its page (asked for after the files are in the
+  // library: the site's tags go to them).
   const site = await siteDetails.getDetails(link.url, { fetchImpl }).catch(() => null);
   const extraPictures = link.site === 'thingiverse' && token() ? await require('./site-media').thingiversePictures(link.id, fetchImpl) : [];
   const media = await require('./site-media').saveSiteMedia(target, link, site && site.details, { fetchImpl, extraPictures });
