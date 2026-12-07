@@ -34,6 +34,7 @@ Fork-only files on `deploy`, all new files, so they don't conflict with upstream
 
 Repo settings, which are not in files:
 
+- **The default branch is `deploy`.** GitHub runs scheduled and manual workflows only from the default branch, and PRs inside the fork should target `deploy`.
 - Issues are on, so `upstream-watch` can open issues.
 - Actions are on.
 - Upstream's **Docs site** workflow is disabled, so the fork doesn't publish GitHub Pages.
@@ -140,7 +141,7 @@ Gap table for Eric's needs:
 ### Phase 2: fork, 2026-12-06
 
 - Forked to `ebrodeur/JusttPrint` (default branch only). Remotes are set, and the upstream push URL is disabled.
-- Issues and Actions are enabled, and the Docs site workflow is disabled.
+- Issues and Actions are enabled, the Docs site workflow is disabled, and **`deploy` is the default branch**.
 - `deploy` was created from `main` @ `075c325` (v10.22.0), with the files listed above.
 
 ### Next: Phase 3, deploy on the server
