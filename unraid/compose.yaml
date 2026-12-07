@@ -22,7 +22,7 @@ services:
     volumes:
       - /mnt/user/appdata/justtprint:/root/.config/justtprint
       # Same paths inside the container, so the paths JusttPrint stores match the server's.
-      - /mnt/user/3dmodels:/mnt/user/3dmodels
+      - /mnt/user/printer-models:/mnt/user/printer-models
       - /mnt/user/Backups/system/local/justtprint:/mnt/user/Backups/system/local/justtprint
     environment:
       PUID: '99'
@@ -30,11 +30,11 @@ services:
       TZ: ${TZ:-}
       JUSTTPRINT_USERNAME: ${JUSTTPRINT_USERNAME:-admin}
       JUSTTPRINT_PASSWORD: ${JUSTTPRINT_PASSWORD:-}
-      JUSTTPRINT_ORIGINALS_DIR: /mnt/user/3dmodels/Originals
-      JUSTTPRINT_MODIFIED_DIR: /mnt/user/3dmodels/Modified
-      JUSTTPRINT_VERSIONS_DIR: /mnt/user/3dmodels/Versions
-      JUSTTPRINT_TRASH_DIR: /mnt/user/3dmodels/.Trash
-      STL_HOME: /mnt/user/3dmodels/Originals,/mnt/user/3dmodels/Modified
+      JUSTTPRINT_ORIGINALS_DIR: /mnt/user/printer-models/Originals
+      JUSTTPRINT_MODIFIED_DIR: /mnt/user/printer-models/Modified
+      JUSTTPRINT_VERSIONS_DIR: /mnt/user/printer-models/Versions
+      JUSTTPRINT_TRASH_DIR: /mnt/user/printer-models/.Trash
+      STL_HOME: /mnt/user/printer-models/Originals,/mnt/user/printer-models/Modified
       JUSTTPRINT_FOLDER_FORMAT: '[{Site}] {Designer} [{Site Id}] {Title}'
       JUSTTPRINT_KEEP_SITE_FILE_NAMES: 'true'
       JUSTTPRINT_FILE_TYPES: step,igs,f3d,f3z,scad,fcstd,obj,ply,amf,gcode,chitubox,lys
