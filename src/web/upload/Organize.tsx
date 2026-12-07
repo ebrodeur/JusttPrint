@@ -32,6 +32,20 @@ declare global {
   }
 }
 
+/** Settings → Organize → Downloads from model links (src/server/ipc/download-naming.js). */
+interface DownloadNaming {
+  format: string;
+  defaultFormat: string;
+  keepSiteNames: boolean;
+  fromEnv: { format: boolean; keepSiteNames: boolean };
+  tokens: { token: string; description: string }[];
+  preview: FormatPreview;
+}
+interface FormatPreview {
+  path: string | null;
+  error: string | null;
+}
+
 /** How long "Organize Uploads finished" stays. */
 const SHOW_MS = 20_000;
 
@@ -148,10 +162,33 @@ export function OrganizeSettingsDialog() {
   const [options, setOptions] = useState<OrganizeOptions>({ layers: ['category', 'subcategory'], tidy: true, tags: true, autoApply: true });
   const [choices, setChoices] = useState<{ id: string; label: string }[]>([]);
   const [saving, setSaving] = useState(false);
+  /** Null until loaded, and for accounts that may not change it. */
+  const [naming, setNaming] = useState<DownloadNaming | null>(null);
+  const [folderFormat, setFolderFormat] = useState('');
+  const [keepSiteNames, setKeepSiteNames] = useState(false);
+  const [formatPreview, setFormatPreview] = useState<FormatPreview>({ path: null, error: null });
+
+  useEffect(() => {
+    if (!naming) return undefined;
+    const timer = window.setTimeout(() => {
+      void callAction<FormatPreview>('preview-folder-format', folderFormat)
+        .then(setFormatPreview)
+        .catch(() => {});
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [folderFormat, naming]);
 
   useEffect(
     () =>
       exposeGlobal('openOrganizeSettings', () => {
+        void callAction<DownloadNaming>('get-download-naming')
+          .then((loaded) => {
+            setNaming(loaded);
+            setFolderFormat(loaded.format);
+            setKeepSiteNames(loaded.keepSiteNames);
+            setFormatPreview(loaded.preview);
+          })
+          .catch(() => setNaming(null));
         void callAction<UploadFolderInfo>('get-upload-folder')
           .then((info) => {
             const chosenUpload = info.chosenUploadFolder ?? info.uploadFolder;
@@ -191,7 +228,9 @@ export function OrganizeSettingsDialog() {
     if (saving) return;
     setSaving(true);
     try {
+      if (naming && formatPreview.error && !naming.fromEnv.format) throw new Error(`Download folder name: ${formatPreview.error}`);
       await callAction('save-upload-folder', upload.trim(), destination.trim(), options);
+      if (naming) await callAction('save-download-naming', folderFormat.trim(), keepSiteNames);
       await reloadUploadFolder();
       dialogRef.current?.close();
     } catch (error) {
@@ -277,6 +316,58 @@ export function OrganizeSettingsDialog() {
         </div>
         {fromEnv.destination && <p className="setting-description">Set by Docker (JUSTTPRINT_ORGANIZE_DESTINATION).</p>}
       </div>
+      {naming && (
+        <div className="settings-group" id="download-naming">
+          <h4>Downloads from model links</h4>
+          <div className="form-group">
+            <label htmlFor="download-folder-format">Folder name</label>
+            <input
+              type="text"
+              id="download-folder-format"
+              value={folderFormat}
+              placeholder={naming.defaultFormat}
+              readOnly={naming.fromEnv.format}
+              spellCheck={false}
+              onChange={(event) => setFolderFormat(event.target.value)}
+            />
+          </div>
+          <p className="setting-description" id="download-folder-preview">
+            {formatPreview.error ? (
+              <>Not usable: {formatPreview.error}</>
+            ) : (
+              <>
+                For example: <code>{formatPreview.path}</code>
+              </>
+            )}
+          </p>
+          <p className="setting-description">
+            {naming.fromEnv.format ? 'Set by Docker (JUSTTPRINT_FOLDER_FORMAT). ' : ''}The folder each download from MakerWorld, Printables or Thingiverse gets
+            in the Upload folder. A token with no value is left out, with its brackets; a <code>/</code> makes folders inside folders. Tokens:{' '}
+            {naming.tokens.map((token, index) => (
+              <span key={token.token} title={token.description}>
+                {index > 0 && ', '}
+                <code>{token.token}</code>
+              </span>
+            ))}
+            . Folders made before keep their names.
+          </p>
+          <div className="form-group checkbox-container">
+            <input
+              type="checkbox"
+              id="keep-site-file-names"
+              checked={keepSiteNames}
+              disabled={naming.fromEnv.keepSiteNames}
+              onChange={(event) => setKeepSiteNames(event.target.checked)}
+            />
+            <label htmlFor="keep-site-file-names">Keep the site&apos;s file names</label>
+          </div>
+          <p className="setting-description">
+            {naming.fromEnv.keepSiteNames ? 'Set by Docker (JUSTTPRINT_KEEP_SITE_FILE_NAMES). ' : ''}On: MakerWorld print profiles keep the name MakerWorld
+            gives them (else the profile&apos;s name), and downloaded files are never renamed afterwards. Off: they are named after the model, and the profile
+            when there are several. Printables and Thingiverse files always keep their names.
+          </p>
+        </div>
+      )}
       <div className="settings-group">
         <h4>Folder structure</h4>
         <ol className="jp-organize-layers" id="organize-layers">

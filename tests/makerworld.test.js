@@ -490,6 +490,35 @@ async function main() {
   fs.writeFileSync(path.join(stopped, 'head.stl'), 'solid x\nendsolid');
   assert.strictEqual(path.basename(siteDetails.makeModelFolder(other, { title: 'Marilyn' })), 'Marilyn (2)', 'with a file next to it, it is not');
 
+  // Download folder name format (JUSTTPRINT_FOLDER_FORMAT) and keeping the site's file names.
+  const putSetting = (key, value) => database.db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(key, value);
+  putSetting('modelFolderFormat', '[{Site}] {Designer} [{Site Id}] {Title}');
+  putSetting('keepSiteFileNames', '1');
+  const kept = fs.mkdtempSync(path.join(library, 'kept-'));
+  forget();
+  profileName = 'Freedom Gundam 0.2mm.3mf';
+  const keptRun = await siteDetails.download({ url: URL_, folder: kept, profileId: '2' }, { fetchImpl: world });
+  assert.strictEqual(keptRun.folder, path.join(kept, `[MakerWorld] hei_fang [3006565] ${T}`), 'the folder is named by the format');
+  assert.deepStrictEqual(keptRun.saved, ['Freedom Gundam 0.2mm.3mf'], "the profile keeps MakerWorld's file name");
+  assert.strictEqual(siteDetails.renameProfileFiles(), 0, 'kept names are never renamed afterwards');
+  assert.strictEqual(await siteDetails.renameOlderDownloads({ fetchImpl: world, force: true }), 0);
+  assert.deepStrictEqual(fs.readdirSync(keptRun.folder), ['Freedom Gundam 0.2mm.3mf']);
+  assert.strictEqual(siteDetails.siteProfileFileName('', { id: '9', name: 'Fine / detail' }), 'Fine detail.3mf', 'no name from MakerWorld: the profile name');
+  assert.strictEqual(siteDetails.siteProfileFileName('../../x.3MF', { id: '9' }), 'x.3mf', 'never a path');
+  putSetting('modelFolderFormat', '{site}/{Designer}/{Title}');
+  const nested = siteDetails.makeModelFolder(kept, { site: 'printables', id: '1', title: 'Hook', designer: { name: 'A B', handle: 'ab' } });
+  assert.strictEqual(nested, path.join(kept, 'printables', 'ab', 'Hook'), 'a "/" makes folders inside folders');
+  assert.strictEqual(
+    path.basename(siteDetails.makeModelFolder(kept, { site: 'printables', id: '1', title: 'Hook', designer: { handle: 'ab' } })),
+    'Hook',
+    'an empty model folder is used again'
+  );
+  fs.writeFileSync(path.join(nested, 'hook.stl'), 'solid x\nendsolid');
+  assert.strictEqual(path.basename(siteDetails.makeModelFolder(kept, { site: 'printables', id: '1', title: 'Hook', designer: { handle: 'ab' } })), 'Hook (2)');
+  putSetting('modelFolderFormat', '');
+  putSetting('keepSiteFileNames', '0');
+  forget();
+
   // One file: renamed after the model, with its extension; a model the watcher added moves with it.
   const single = fs.mkdtempSync(path.join(library, 'single-'));
   fs.writeFileSync(path.join(single, 'legs.STL'), 'solid x\nendsolid');

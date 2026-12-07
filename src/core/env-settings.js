@@ -80,6 +80,9 @@ const ENV_SETTINGS = [
   // Organize (src/server/upload-inbox.js): the Upload folder every upload and download goes to, and where Organize puts models.
   ['JUSTTPRINT_UPLOAD_FOLDER', 'uploadFolder', (value) => containerFolder(value)],
   ['JUSTTPRINT_ORGANIZE_DESTINATION', 'organizeDestination', (value) => containerFolder(value)],
+  // Downloads from model links (src/core/name-format.js, src/server/site-details.js): the model folder's name, and keeping the site's file names.
+  ['JUSTTPRINT_FOLDER_FORMAT', 'modelFolderFormat', (value) => require('./name-format').cleanFormat(value)],
+  ['JUSTTPRINT_KEEP_SITE_FILE_NAMES', 'keepSiteFileNames', parseBoolean],
   [
     'JUSTTPRINT_BACKUP_DIR',
     'autoBackupDirectory',

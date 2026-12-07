@@ -2,6 +2,14 @@
 
 All notable changes contributed via pull request are documented in this file.
 
+## [Unreleased]
+
+Name the folders of your downloads the way you want, and keep MakerWorld's own file names.
+
+**Changes:**
+- **Download folder names.** **Settings → Scanning → Organize → Downloads from model links** sets the name of the folder each MakerWorld, Printables or Thingiverse download gets, from tokens: `{Site}`, `{Designer}`, `{Designer Name}`, `{Site Id}`, `{Title}`, `{Original Title}`, `{License}` and `{Import Date}`. For example, `[{Site}] {Designer} [{Site Id}] {Title}` gives `[Printables] jdoe [3161] Benchy`, so you can tell where a model came from by its folder, and the same model is never downloaded twice under two names. A `/` makes folders inside folders (`{Site}/{Designer}/{Title}`). The field shows what the name will look like. Docker: `JUSTTPRINT_FOLDER_FORMAT`. Empty, folders are named after the title, as before; folders made before keep their names.
+- **Keep the site's file names.** With this on, MakerWorld print profiles keep the name MakerWorld gives them, and JusttPrint no longer renames downloaded files when it starts. Docker: `JUSTTPRINT_KEEP_SITE_FILE_NAMES=true`. Off (the default), nothing changes.
+
 ## [10.22.0] - 2026-11-30
 
 Faster starts and backups on large libraries, bigger collections from Add Links, and quicker collection pages. Fixes and speed-ups sent in by a JusttPrint user, Lupolima (pull requests #12, #14, #15, #17 and #18). Thank you!
