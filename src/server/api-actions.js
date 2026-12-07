@@ -74,6 +74,9 @@ const ACTIONS = {
   // The Upload folder and Organize Uploads (ipc/upload-inbox.js)
   'get-upload-folder': [],
   'save-upload-folder': ['string', 'string', 'object?'],
+  'get-download-naming': [],
+  'preview-folder-format': ['string'],
+  'save-download-naming': ['string', 'boolean'],
   'organize-uploads': ['object?'],
   'get-organize-uploads': [],
   'stop-organize-uploads': [],

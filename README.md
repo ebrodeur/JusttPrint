@@ -170,6 +170,8 @@ All are optional. You can change most of these later under **Settings** in the a
 | `PUID` / `PGID` | User and group the app runs as. Match the owner of your models folder (`id -u` and `id -g`; Synology is often `1026`/`100`). Default `1000`/`1000`. |
 | `JUSTTPRINT_UPLOAD_FOLDER` | The Upload folder (for example `/mnt/user/upload`; made if missing): every upload and every download from a model link goes there, and Organize takes the models from it. Without it (here or in **Settings → Scanning → Organize**), an `Uploads` folder inside the first STL Home folder is used. |
 | `JUSTTPRINT_ORGANIZE_DESTINATION` | Where Organize puts models, as `Category/Subcategory/Title/` (for example `/mnt/user`). Empty: the first STL Home folder. |
+| `JUSTTPRINT_FOLDER_FORMAT` | The folder name each download from MakerWorld, Printables or Thingiverse gets, from tokens such as `{Site}`, `{Designer}`, `{Site Id}` and `{Title}` (for example `[{Site}] {Designer} [{Site Id}] {Title}` gives `[Printables] jdoe [3161] Benchy`; a `/` makes folders inside folders). Empty: `{Title}`. Also under **Settings → Scanning → Organize**, with a preview and every token. |
+| `JUSTTPRINT_KEEP_SITE_FILE_NAMES` | `true`: MakerWorld print profiles keep the file name MakerWorld gives them, and downloaded files are never renamed afterwards. Empty or `false`: they are named after the model (and the profile when there are several). |
 | `JUSTTPRINT_FILE_TYPES` | Extra file types to scan, for example `obj,step,ply,gcode`. |
 | `JUSTTPRINT_SCAN_EXCLUDE` | Folder names to skip while scanning, for example `cache,renders`. |
 | `JUSTTPRINT_AI_SERVICE` | AI tagging service: `openai`, `claude`, `gemini`, `puter` or `custom`. |

@@ -550,10 +550,43 @@ async function saveTo(url, tempPath, { fetchImpl, maxBytes, onProgress }) {
   return received;
 }
 
-/** A new folder for the model inside `parent`: "Name", "Name (2)", … */
+/** Settings → Organize → Download folder name (JUSTTPRINT_FOLDER_FORMAT): '' for "{Title}". */
+const FOLDER_FORMAT_SETTING = 'modelFolderFormat';
+/**
+ * Settings → Organize → Keep the site's file names (JUSTTPRINT_KEEP_SITE_FILE_NAMES): MakerWorld
+ * print profiles keep the name MakerWorld gives them (else "<profile>.3mf"), and JusttPrint never
+ * renames downloaded files afterwards (renameProfileFiles, renameOlderDownloads).
+ */
+const KEEP_SITE_NAMES_SETTING = 'keepSiteFileNames';
+const keepSiteNames = () => setting(KEEP_SITE_NAMES_SETTING) === '1';
+
+/**
+ * A MakerWorld print profile's file name when the site's names are kept: the name MakerWorld gives
+ * the download, else the profile's name; always ".3mf".
+ * @param {string} siteName
+ * @param {{ id: string, name?: string | null, nameEnglish?: string | null }} profile
+ */
+function siteProfileFileName(siteName, profile) {
+  const { safeStem } = require('../core/makerworld');
+  const given = path.basename(String(siteName || '').replace(/\\/g, '/')).replace(/\.3mf$/i, '');
+  const stem = (given && safeStem(given, 150, 240)) || safeStem(profile.name || profile.nameEnglish || `Profile ${profile.id}`, 150, 240);
+  return `${stem}.3mf`;
+}
+
+/**
+ * A new folder for the model inside `parent`, named by the download folder format (name-format.js):
+ * "Name", "Name (2)", …; a format with "/" makes the folders above it first (they are not model folders).
+ */
 function makeModelFolder(parent, details) {
   const { isInsideOrSame } = require('./server-paths');
-  const base = folderName(details.titleEnglish || details.title);
+  const parts = require('../core/name-format').folderParts(setting(FOLDER_FORMAT_SETTING), details);
+  const base = parts.pop() || folderName(details.titleEnglish || details.title);
+  if (parts.length) {
+    const above = path.join(parent, ...parts);
+    if (!isInsideOrSame(above, parent)) throw new Error('Could not make a folder for the model');
+    fs.mkdirSync(above, { recursive: true });
+    parent = above;
+  }
   for (let n = 1; n < 1000; n++) {
     const candidate = path.join(parent, n === 1 ? base : `${base} (${n})`);
     try {
@@ -808,14 +841,18 @@ async function download(
     try {
       // Spaced out: a burst of downloads makes MakerWorld ask for its robot check.
       if (i > 0) await new Promise((resolve) => setTimeout(resolve, profileGapMs));
-      const { url: fileUrl } = await downloadLink(`/v1/design-service/instance/${profile.id}/f3mf?type=download`, fetchImpl);
+      const { url: fileUrl, name: siteName } = await downloadLink(`/v1/design-service/instance/${profile.id}/f3mf?type=download`, fetchImpl);
       await saveTo(fileUrl, tempPath, {
         fetchImpl,
         maxBytes: maxUploadBytes(),
         onProgress: onProgress ? (received, total) => onProgress({ label, received, total }) : null
       });
-      // Named after the model (English title, else title), and the profile when there are several.
-      const name = path.basename(placeWithoutReplacing(tempPath, target, modelFileName(details, '.3mf', details.profiles.length > 1 ? profile : null)));
+      // Named after the model (English title, else title), and the profile when there are several;
+      // or, keeping the site's names, as MakerWorld names it.
+      const wantedName = keepSiteNames()
+        ? siteProfileFileName(siteName, profile)
+        : modelFileName(details, '.3mf', details.profiles.length > 1 ? profile : null);
+      const name = path.basename(placeWithoutReplacing(tempPath, target, wantedName));
       table().prepare('INSERT OR REPLACE INTO site_files (file_path, key, profile_id) VALUES (?, ?, ?)').run(path.join(target, name), key, profile.id);
       saved.push(name);
     } catch (error) {
@@ -853,6 +890,7 @@ function mainFileOf(key, details, mainProfileId) {
  * @param {string | null} [key]
  */
 function renameProfileFiles(key = null) {
+  if (keepSiteNames()) return 0;
   const { candidateName } = require('./uploads');
   const rows = table()
     .prepare(
@@ -909,7 +947,7 @@ const OLDER_RENAME_KEY = 'makerWorldOlderRenameDone';
  * Answers how many were renamed. Runs once (`force` runs it again).
  */
 async function renameOlderDownloads({ fetchImpl = httpsFetch, force = false } = {}) {
-  if (!force && setting(OLDER_RENAME_KEY) === '1') return 0;
+  if (keepSiteNames() || (!force && setting(OLDER_RENAME_KEY) === '1')) return 0;
   const { candidateName } = require('./uploads');
   const tracked = new Set(
     table()
@@ -1023,10 +1061,13 @@ module.exports = {
   renameOlderDownloads,
   earlierFolder,
   finishFolder,
+  FOLDER_FORMAT_SETTING,
+  KEEP_SITE_NAMES_SETTING,
   makeModelFolder,
   renameProfileFiles,
   saveTo,
   setProfileGap,
+  siteProfileFileName,
   siteFilesTable: table,
   checkFolder,
   finishManualFolder,

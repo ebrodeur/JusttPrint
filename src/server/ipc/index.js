@@ -21,6 +21,7 @@ require('./model-folders');
 require('./versions');
 require('./hashes');
 require('./link-import');
+require('./download-naming');
 require('./locations');
 require('./makerworld');
 require('./metadata');
