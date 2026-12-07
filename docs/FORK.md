@@ -173,12 +173,12 @@ Still open, and not done:
 
 1. Find out how to reach the server over SSH.
 2. Inspect the server read-only: shares, appdata, containers, ports (Thingport, Bambuddy, and 5000, which is upstream's default) and free disk space. Check the CPU architecture too; the image is amd64 only.
-3. Propose a layout. Mount only `/mnt/user/printer-models` and appdata, not all of `/mnt/user`:
+3. Propose a layout. Mount only `/mnt/user/printer_models` and appdata, not all of `/mnt/user`:
    - App Data `/mnt/user/appdata/justtprint` → `/root/.config/justtprint`
-   - `JUSTTPRINT_ORIGINALS_DIR=/mnt/user/printer-models/Originals`
-   - `JUSTTPRINT_MODIFIED_DIR=/mnt/user/printer-models/Modified`
-   - `JUSTTPRINT_VERSIONS_DIR=/mnt/user/printer-models/Versions`
-   - `JUSTTPRINT_TRASH_DIR=/mnt/user/printer-models/.Trash`
+   - `JUSTTPRINT_ORIGINALS_DIR=/mnt/user/printer_models/Originals`
+   - `JUSTTPRINT_MODIFIED_DIR=/mnt/user/printer_models/Modified`
+   - `JUSTTPRINT_VERSIONS_DIR=/mnt/user/printer_models/Versions`
+   - `JUSTTPRINT_TRASH_DIR=/mnt/user/printer_models/.Trash`
    - `JUSTTPRINT_BACKUP_DIR` (an existing setting), for example `/mnt/user/backups/justtprint`
    - `JUSTTPRINT_FOLDER_FORMAT=[{Site}] {Designer} [{Site Id}] {Title}`
    - `JUSTTPRINT_KEEP_SITE_FILE_NAMES=true`
