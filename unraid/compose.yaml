@@ -37,6 +37,7 @@ services:
       STL_HOME: /mnt/user/printer_models/Originals,/mnt/user/printer_models/Modified
       JUSTTPRINT_FOLDER_FORMAT: '[{Site}] {Designer} [{Site Id}] {Title}'
       JUSTTPRINT_KEEP_SITE_FILE_NAMES: 'true'
+      JUSTTPRINT_DOWNLOAD_ALL_FILES: 'true'
       JUSTTPRINT_FILE_TYPES: step,igs,f3d,f3z,scad,fcstd,obj,ply,amf,gcode,chitubox,lys
       JUSTTPRINT_AUTO_BACKUP: 'true'
       JUSTTPRINT_BACKUP_DIR: /mnt/user/Backups/system/local/justtprint

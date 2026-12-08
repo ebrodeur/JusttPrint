@@ -156,6 +156,7 @@ Eric decided to have downloads land correctly named from the first import, and h
 |---|---|---|
 | `feat/folder-name-format` | Upstream candidate (draft PR) | `JUSTTPRINT_FOLDER_FORMAT`, Radarr-style tokens `{Site}` `{site}` `{Designer}` `{Designer Name}` `{Site Id}` `{Title}` `{Original Title}` `{License}` `{Import Date}`, where `/` makes nested folders. `JUSTTPRINT_KEEP_SITE_FILE_NAMES`: MakerWorld profiles keep MakerWorld's own file name, and there are no startup renames. Also in Settings → Scanning → Organize, with a live preview. |
 | `feat/storage-folders` | Upstream candidate (draft PR) | `JUSTTPRINT_VERSIONS_DIR` (the files Upload New Version replaced) and `JUSTTPRINT_TRASH_DIR` (delete-from-library), both kept out of appdata. A folder a scan would look in is refused. |
+| `feat/download-all-files` | Upstream candidate (draft PR) | `JUSTTPRINT_DOWNLOAD_ALL_FILES`: Printables and Thingiverse downloads start with every file ticked (PDFs, CAD project files) except G-code and SLA, which are listed first under their own heading with a **Tick these** button. Added 2026-12-07. |
 | `feat/library-roles` | **Fork-only** | `JUSTTPRINT_ORIGINALS_DIR` becomes the Upload folder, and Organize Uploads refuses to touch it. `JUSTTPRINT_MODIFIED_DIR` is added to STL Home and is Organize's destination. |
 
 Eric's choices:
