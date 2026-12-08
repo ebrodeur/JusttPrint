@@ -39,7 +39,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
 
 /**
  * Download from Printables or Thingiverse (the details panel's site section): choose a library
- * folder and the files (model files ticked). They go into the model's folder (a new one named
+ * folder and the files (model files ticked, or all but G-code and SLA with JUSTTPRINT_DOWNLOAD_ALL_FILES). They go into the model's folder (a new one named
  * after it, or the one from an earlier download) and the online model becomes them.
  */
 export function SiteFilesDownloadDialog() {
@@ -61,7 +61,7 @@ export function SiteFilesDownloadDialog() {
         const have = downloads.map((d) => d.profileId.replace(/^file:/, ''));
         setDetails(next);
         setDownloaded(have);
-        setChosen(next.files.filter((f) => f.model && f.id && !have.includes(f.id)).map((f) => f.id!));
+        setChosen(next.files.filter((f) => (f.ticked ?? f.model) && f.id && !have.includes(f.id)).map((f) => f.id!));
         setSummary('');
         setDone(false);
         setProgress(null);
@@ -136,7 +136,7 @@ export function SiteFilesDownloadDialog() {
   };
   const files: SiteFile[] = (details?.files || [])
     .filter((f) => f.id)
-    .map((f) => ({ id: f.id!, name: f.name, size: f.size, kind: f.type || 'file', model: !!f.model }));
+    .map((f) => ({ id: f.id!, name: f.name, size: f.size, kind: f.type || 'file', model: !!f.model, printer: f.printer, ticked: f.ticked }));
   const todo = chosen.filter((id) => !downloaded.includes(id)).length;
   const label = details ? SITE_LABELS[details.site] : '';
 

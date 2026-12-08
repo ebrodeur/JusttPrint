@@ -75,6 +75,8 @@ const ENV_SETTINGS = [
   ['JUSTTPRINT_WATCH_FOLDERS', 'stlHomeWatch', parseBoolean],
   // Automatic database backups (src/server/auto-backup.js).
   ['JUSTTPRINT_AUTO_BACKUP', 'autoBackupEnabled', parseBoolean],
+  // Printables/Thingiverse downloads: every file starts ticked but G-code and SLA (src/server/site-files.js).
+  ['JUSTTPRINT_DOWNLOAD_ALL_FILES', 'downloadAllSiteFiles', parseBoolean],
   ['JUSTTPRINT_BACKUP_INTERVAL_HOURS', 'autoBackupIntervalHours', (value) => String(wholeNumber(value, 1, 8760))],
   ['JUSTTPRINT_BACKUP_KEEP', 'autoBackupKeep', (value) => String(wholeNumber(value, 1, 1000))],
   // Organize (src/server/upload-inbox.js): the Upload folder every upload and download goes to, and where Organize puts models.

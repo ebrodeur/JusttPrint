@@ -171,6 +171,7 @@ All are optional. You can change most of these later under **Settings** in the a
 | `JUSTTPRINT_UPLOAD_FOLDER` | The Upload folder (for example `/mnt/user/upload`; made if missing): every upload and every download from a model link goes there, and Organize takes the models from it. Without it (here or in **Settings → Scanning → Organize**), an `Uploads` folder inside the first STL Home folder is used. |
 | `JUSTTPRINT_ORGANIZE_DESTINATION` | Where Organize puts models, as `Category/Subcategory/Title/` (for example `/mnt/user`). Empty: the first STL Home folder. |
 | `JUSTTPRINT_FILE_TYPES` | Extra file types to scan, for example `obj,step,ply,gcode`. |
+| `JUSTTPRINT_DOWNLOAD_ALL_FILES` | `true`: when downloading from Printables or Thingiverse, every file starts ticked (PDFs, project files, text…), not only model files. Files sliced for one printer (G-code, SLA) still start unticked; they are listed first in the file list, with a button to tick them. |
 | `JUSTTPRINT_SCAN_EXCLUDE` | Folder names to skip while scanning, for example `cache,renders`. |
 | `JUSTTPRINT_AI_SERVICE` | AI tagging service: `openai`, `claude`, `gemini`, `puter` or `custom`. |
 | `JUSTTPRINT_AI_API_KEY` | API key for that service (never written to the log). |

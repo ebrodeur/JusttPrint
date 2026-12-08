@@ -404,6 +404,19 @@
 .jp-mw-profiles__list .jp-mw-download__row {
   flex-wrap: wrap;
 }
+.jp-mw-profiles__group {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  padding: 6px 0 2px;
+  color: var(--jp-text-3);
+  font-size: var(--jp-text-meta);
+  font-weight: 600;
+}
+.jp-mw-profiles__group span {
+  flex: 1;
+  min-width: 0;
+}
 .jp-mw-profiles__list .is-done {
   color: var(--jp-text-3);
 }

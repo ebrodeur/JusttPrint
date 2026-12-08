@@ -2,6 +2,12 @@
 
 All notable changes contributed via pull request are documented in this file.
 
+## [Unreleased]
+
+**Changes:**
+- **Download every file from Printables and Thingiverse.** With `JUSTTPRINT_DOWNLOAD_ALL_FILES=true`, every file of a model starts ticked when you download it (PDF guides, CAD project files, text files), not only the model files. G-code and SLA files, sliced for one printer, still start unticked.
+- **G-code and SLA files are listed first** in the file list, under their own heading with a **Tick these** button, so it is plain they are not ticked.
+
 ## [10.22.0] - 2026-11-30
 
 Faster starts and backups on large libraries, bigger collections from Add Links, and quicker collection pages. Fixes and speed-ups sent in by a JusttPrint user, Lupolima (pull requests #12, #14, #15, #17 and #18). Thank you!

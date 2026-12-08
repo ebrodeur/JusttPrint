@@ -33,6 +33,25 @@ const FILE_HOSTS = {
 const MODEL_KINDS = new Set(['stl', 'other']);
 const MODEL_EXTENSIONS = /\.(stl|3mf|obj|step|stp|iges|igs|ply|amf|f3d|scad|zip|blend)$/i;
 
+/** Settings → JUSTTPRINT_DOWNLOAD_ALL_FILES: every file starts ticked except printer-specific ones. */
+const DOWNLOAD_ALL_SETTING = 'downloadAllSiteFiles';
+const PRINTER_KINDS = new Set(['gcode', 'sla']);
+/** Files sliced for one printer: G-code, and resin printers' sliced files. */
+const PRINTER_EXTENSIONS = /\.(gcode|gco|bgcode|sl1|sl1s|ctb|cbddlp|goo|prz|pwm[a-z0-9]*|photon[a-z]*|lgs)$/i;
+
+function downloadAll() {
+  const row = database.db.prepare('SELECT value FROM settings WHERE key = ?').get(DOWNLOAD_ALL_SETTING);
+  return !!row && ['1', 'true'].includes(String(row.value).toLowerCase());
+}
+
+/** Sliced for one printer (G-code, SLA): never ticked to start. */
+const printerFile = (kind, name) => PRINTER_KINDS.has(kind) || PRINTER_EXTENSIONS.test(name);
+
+/** Whether a listed file starts ticked: model files, or every file but printer ones with the setting on. */
+function startsTicked(file, all = downloadAll()) {
+  return file.model || (all && !printerFile(file.kind, file.name));
+}
+
 function token() {
   const row = database.db.prepare('SELECT value FROM settings WHERE key = ?').get(TOKEN_KEY);
   return row && row.value ? row.value : null;
@@ -129,8 +148,9 @@ function gcodePrint(file) {
 }
 
 /**
- * The files of a Printables or Thingiverse model: [{ id, name, size, kind, model }], `model`
- * true for model files (ticked to start). Throws `code: 'THINGIVERSE_TOKEN'` without a token.
+ * The files of a Printables or Thingiverse model: [{ id, name, size, kind, model, printer, ticked }]:
+ * `model` for model files, `printer` for files sliced for one printer, `ticked` for the ones chosen
+ * to start (model files; every file but printer ones with downloadAllSiteFiles on). Throws `code: 'THINGIVERSE_TOKEN'` without a token.
  */
 async function listFiles(url, fetchImpl = httpsFetch) {
   const link = parseModelLink(url);
@@ -163,23 +183,31 @@ async function listFiles(url, fetchImpl = httpsFetch) {
         });
       }
     }
-    return files;
+    return withTicks(files);
   }
   const response = await thingiverseApi(`/things/${link.id}/files`, fetchImpl);
   if (response.status === 404) throw new Error('Thingiverse has no model with this number');
   const body = await json(response, 'Thingiverse');
   if (!Array.isArray(body)) throw new Error('Thingiverse did not list the files');
-  return body.map((file) => ({
-    id: String(file.id),
-    name: String(file.name || `file ${file.id}`),
-    size: Number(file.size) || null,
-    kind:
-      path
-        .extname(String(file.name || ''))
-        .slice(1)
-        .toLowerCase() || 'file',
-    model: MODEL_EXTENSIONS.test(String(file.name || ''))
-  }));
+  return withTicks(
+    body.map((file) => ({
+      id: String(file.id),
+      name: String(file.name || `file ${file.id}`),
+      size: Number(file.size) || null,
+      kind:
+        path
+          .extname(String(file.name || ''))
+          .slice(1)
+          .toLowerCase() || 'file',
+      model: MODEL_EXTENSIONS.test(String(file.name || ''))
+    }))
+  );
+}
+
+/** Adds `printer` (sliced for one printer) and `ticked` (chosen to start) to listed files. */
+function withTicks(files) {
+  const all = downloadAll();
+  return files.map((file) => ({ ...file, printer: printerFile(file.kind, file.name), ticked: startsTicked(file, all) }));
 }
 
 const allowedHost = (site, raw) => {
@@ -255,7 +283,7 @@ async function downloadFiles({ url, folder, fileIds = null }, { fetchImpl = http
 
   const files = await listFiles(link.url, fetchImpl);
   const wanted = Array.isArray(fileIds) ? new Set(fileIds.map(String)) : null;
-  const chosen = files.filter((file) => (wanted ? wanted.has(file.id) : file.model));
+  const chosen = files.filter((file) => (wanted ? wanted.has(file.id) : file.ticked));
   if (!chosen.length) throw new Error(files.length ? 'Choose the files to download' : `${SITES[link.site].label} lists no files for this model`);
 
   const model = info || (await fetchModelInfo(link, fetchImpl).catch(() => null));
@@ -364,4 +392,16 @@ const setFileGap = (ms) => {
   fileGapMs = ms;
 };
 
-module.exports = { FILE_HOSTS, blockedError, downloadFiles, listFiles, plainName, printablesGraphql, setFileGap, setToken, thingiverseJson, tokenStatus };
+module.exports = {
+  DOWNLOAD_ALL_SETTING,
+  FILE_HOSTS,
+  blockedError,
+  downloadFiles,
+  listFiles,
+  plainName,
+  printablesGraphql,
+  setFileGap,
+  setToken,
+  thingiverseJson,
+  tokenStatus
+};
