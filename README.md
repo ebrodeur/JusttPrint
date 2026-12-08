@@ -175,6 +175,7 @@ All are optional. You can change most of these later under **Settings** in the a
 | `JUSTTPRINT_VERSIONS_DIR` | Where the files **Upload New Version** replaced are kept (for example `/mnt/user/3dmodels/Versions`), instead of `versions` in the data folder: they are whole model files, so this keeps them off a small appdata drive. A folder of its own (numbered folders of models no longer in the library are cleared from it), and not inside STL Home or the Upload folder unless hidden (`.versions`); otherwise the data folder is used. Files kept before stay where they are. |
 | `JUSTTPRINT_TRASH_DIR` | One trash folder for models deleted **from the library** (files kept), with a folder per library folder in it, instead of a `.JusttPrint Trash` folder at the top of each library folder. Not inside STL Home or the Upload folder unless hidden. |
 | `JUSTTPRINT_FILE_TYPES` | Extra file types to scan, for example `obj,step,ply,gcode`. |
+| `JUSTTPRINT_DOWNLOAD_ALL_FILES` | `true`: when downloading from Printables or Thingiverse, every file starts ticked (PDFs, project files, text…), not only model files. Files sliced for one printer (G-code, SLA) still start unticked; they are listed first in the file list, with a button to tick them. |
 | `JUSTTPRINT_SCAN_EXCLUDE` | Folder names to skip while scanning, for example `cache,renders`. |
 | `JUSTTPRINT_AI_SERVICE` | AI tagging service: `openai`, `claude`, `gemini`, `puter` or `custom`. |
 | `JUSTTPRINT_AI_API_KEY` | API key for that service (never written to the log). |

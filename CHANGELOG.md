@@ -4,11 +4,13 @@ All notable changes contributed via pull request are documented in this file.
 
 ## [Unreleased]
 
-Name the folders of your downloads the way you want, keep MakerWorld's own file names, and keep version history and deleted models where you choose.
+Name the folders of your downloads the way you want, keep MakerWorld's own file names, and keep version history and deleted models where you choose, and download every file of a model.
 
 **Changes:**
 - **Download folder names.** **Settings → Scanning → Organize → Downloads from model links** sets the name of the folder each MakerWorld, Printables or Thingiverse download gets, from tokens: `{Site}`, `{Designer}`, `{Designer Name}`, `{Site Id}`, `{Title}`, `{Original Title}`, `{License}` and `{Import Date}`. For example, `[{Site}] {Designer} [{Site Id}] {Title}` gives `[Printables] jdoe [3161] Benchy`, so you can tell where a model came from by its folder, and the same model is never downloaded twice under two names. A `/` makes folders inside folders (`{Site}/{Designer}/{Title}`). The field shows what the name will look like. Docker: `JUSTTPRINT_FOLDER_FORMAT`. Empty, folders are named after the title, as before; folders made before keep their names.
 - **Keep the site's file names.** With this on, MakerWorld print profiles keep the name MakerWorld gives them, and JusttPrint no longer renames downloaded files when it starts. Docker: `JUSTTPRINT_KEEP_SITE_FILE_NAMES=true`. Off (the default), nothing changes.
+- **Download every file from Printables and Thingiverse.** With `JUSTTPRINT_DOWNLOAD_ALL_FILES=true`, every file of a model starts ticked when you download it (PDF guides, CAD project files, text files), not only the model files. G-code and SLA files, sliced for one printer, still start unticked.
+- **G-code and SLA files are listed first** in the file list, under their own heading with a **Tick these** button, so it is plain they are not ticked.
 - **Choose where kept versions go.** The files **Upload New Version** replaces are whole model files, kept in the data folder until now. Docker: `JUSTTPRINT_VERSIONS_DIR` puts them in a folder of your own, for example on a large drive instead of appdata. Versions kept before stay where they are.
 - **One trash folder.** Models deleted **from the library** (files kept) go to a `.JusttPrint Trash` folder at the top of each library folder. Docker: `JUSTTPRINT_TRASH_DIR` puts them all in one folder instead, with a folder per library folder inside.
 - A folder JusttPrint scans is never used for either (its files would come back as models): the log says so, and the usual place is used.

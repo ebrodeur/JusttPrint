@@ -105,6 +105,9 @@ const filesOf = (files) =>
     size: number(file.size),
     type: clean(file.kind, 20),
     model: !!file.model,
+    // Sliced for one printer, and ticked to start (site-files.js listFiles; absent in older lists).
+    ...(file.printer === undefined ? {} : { printer: !!file.printer }),
+    ...(file.ticked === undefined ? {} : { ticked: !!file.ticked }),
     // Printables G-code: printer, material, seconds, grams, layer height, nozzle.
     ...(file.print ? { print: file.print } : {})
   }));

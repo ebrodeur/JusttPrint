@@ -138,6 +138,28 @@ async function main() {
     'model files are ticked; project files and G-code are not'
   );
   assert.deepStrictEqual(
+    files.map((f) => [f.name, f.ticked, f.printer]),
+    [
+      ['Main Parts.stl', true, false],
+      ['Stand.shapr', false, false],
+      ['Pins.step', true, false],
+      ['MK4 0.2mm.gcode', false, true]
+    ],
+    'without JUSTTPRINT_DOWNLOAD_ALL_FILES only model files start ticked'
+  );
+  database.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(siteFiles.DOWNLOAD_ALL_SETTING, '1');
+  assert.deepStrictEqual(
+    (await siteFiles.listFiles(PRINTABLES, web)).map((f) => [f.name, f.ticked]),
+    [
+      ['Main Parts.stl', true],
+      ['Stand.shapr', true],
+      ['Pins.step', true],
+      ['MK4 0.2mm.gcode', false]
+    ],
+    'with JUSTTPRINT_DOWNLOAD_ALL_FILES every file but G-code starts ticked'
+  );
+  database.db.prepare('DELETE FROM settings WHERE key = ?').run(siteFiles.DOWNLOAD_ALL_SETTING);
+  assert.deepStrictEqual(
     files.find((f) => f.kind === 'gcode').print,
     { printer: 'Prusa MK4S', material: 'PETG', seconds: 9000, grams: 40, layerHeight: 0.2, nozzle: 0.4 },
     'what each G-code file was sliced for'
@@ -221,6 +243,16 @@ async function main() {
       ['readme.txt', false]
     ]
   );
+  database.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run(siteFiles.DOWNLOAD_ALL_SETTING, 'true');
+  assert.deepStrictEqual(
+    (await siteFiles.listFiles(THINGIVERSE, web)).map((f) => [f.name, f.ticked, f.printer]),
+    [
+      ['bear.stl', true, false],
+      ['readme.txt', true, false]
+    ],
+    'Thingiverse: every file but printer ones starts ticked with the setting on'
+  );
+  database.db.prepare('DELETE FROM settings WHERE key = ?').run(siteFiles.DOWNLOAD_ALL_SETTING);
   const bear = await siteFiles.downloadFiles({ url: THINGIVERSE, folder: library }, { fetchImpl: web });
   assert.deepStrictEqual(bear.saved, ['bear.stl'], 'downloaded through the redirect to its file server');
   assert.deepStrictEqual(fs.readdirSync(path.join(bear.folder, 'image')), ['bear photo.jpg'], "with a token: the thing's pictures");

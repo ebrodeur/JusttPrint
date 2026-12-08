@@ -34,8 +34,12 @@ export interface MakerWorldFile {
   size: number | null;
   type: string | null;
   english?: string | null;
-  /** Printables and Thingiverse: a model file (ticked to start), not G-code or a project file. */
+  /** Printables and Thingiverse: a model file, not G-code or a project file. */
   model?: boolean;
+  /** Printables and Thingiverse: sliced for one printer (G-code, SLA). */
+  printer?: boolean;
+  /** Printables and Thingiverse: ticked to start (model files; all but printer files with JUSTTPRINT_DOWNLOAD_ALL_FILES). */
+  ticked?: boolean;
   /** Printables G-code: what it was sliced for. */
   print?: GcodePrint;
 }

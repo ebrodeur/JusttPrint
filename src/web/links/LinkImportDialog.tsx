@@ -7,7 +7,7 @@ import { runSearch } from '../filters/search';
 import { MakerWorldAccountNote } from '../makerworld/MakerWorldAccountNote';
 import { accountStatus, getSiteDetails, type MakerWorldProfile } from '../makerworld/makerworld';
 import { ProfileChecklist } from '../makerworld/ProfileChecklist';
-import { FileChecklist, type SiteFile } from './FileChecklist';
+import { FileChecklist, startTicked, type SiteFile } from './FileChecklist';
 import { SiteSetupNotice } from './SiteSetup';
 import { exposeGlobal, onServerEvent, showMessage } from '../page';
 import { formatBytes } from '../shell/Storage';
@@ -273,8 +273,7 @@ export function LinkImportDialog() {
           if (id === checkId.current) patch(row.url, { profiles, chosen: profiles.map((p) => p.id) });
         } else {
           const found = await callAction<{ files: SiteFile[]; needsToken?: boolean; error?: string }>('list-site-files', row.url);
-          if (id === checkId.current)
-            patch(row.url, { files: found.files, chosenFiles: found.files.filter((f) => f.model).map((f) => f.id), filesNote: found.error || '' });
+          if (id === checkId.current) patch(row.url, { files: found.files, chosenFiles: startTicked(found.files), filesNote: found.error || '' });
         }
       } catch {
         /* the download picks the files itself then */
