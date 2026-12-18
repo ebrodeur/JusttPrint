@@ -9,7 +9,7 @@ import { exposeGlobal, onServerEvent } from '../page';
 import { formatBytes } from '../shell/Storage';
 import { navigate } from '../shell/routes';
 import { MakerWorldAccountNote } from './MakerWorldAccountNote';
-import { accountStatus, uploadEach, type MakerWorldDetails, type ProfileDownload } from './makerworld';
+import { accountStatus, mainProfileChoice, uploadEach, type MakerWorldDetails, type ProfileDownload } from './makerworld';
 import { mediaLine } from '../media/media';
 import { ProfileChecklist } from './ProfileChecklist';
 
@@ -122,7 +122,7 @@ export function MakerWorldDownloadDialog() {
         url: details.url,
         folder,
         profileIds: details.profiles.length > 1 ? chosen : details.profiles.map((p) => p.id),
-        mainProfileId: profileId
+        mainProfileId: mainId
       };
       let result = await callAction<DownloadResult>('makerworld-download', request);
       if (result.signIn) {
@@ -197,6 +197,8 @@ export function MakerWorldDownloadDialog() {
     if (!busy) setOpen(false);
   };
   const profile = details?.profiles.find((p) => p.id === profileId);
+  // Several profiles into a new folder: one is shown as the model, the others are its parts.
+  const { choices: mainChoices, mainId } = mainProfileChoice(details?.profiles || [], chosen, downloads, profileId);
   const toDownload = !details ? 0 : details.profiles.length > 1 ? chosen.filter((id) => !downloads.some((d) => d.profileId === id)).length : 1;
   const nothing = !details?.profiles.length || toDownload === 0;
 
@@ -274,8 +276,30 @@ export function MakerWorldDownloadDialog() {
               </>
             )
           )}
+          {mainChoices.length > 1 && (
+            <>
+              <label className="jp-label" htmlFor="jp-mw-download-main">
+                Shown as the model
+              </label>
+              <select
+                id="jp-mw-download-main"
+                className="jp-mw-download__select"
+                value={mainId}
+                disabled={busy}
+                onChange={(event) => setProfileId(event.target.value)}
+              >
+                {mainChoices.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nameEnglish || p.name || `Profile ${p.id}`}
+                    {p.id === details.profiles[0].id ? ' (MakerWorld default)' : ''}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <p className="jp-meta">
             Each profile is a 3MF project: its parts on their plates, with the colors and settings, ready for the slicer.
+            {mainChoices.length > 1 && ' The others become parts of the one shown as the model, listed on its page.'}
             {downloads.length > 0 && " Profiles already downloaded are skipped, and new ones go into the model's folder."}
           </p>
         </fieldset>

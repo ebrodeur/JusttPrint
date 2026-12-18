@@ -217,6 +217,14 @@ async function main() {
   assert.deepStrictEqual(bear.saved, ['bear.stl'], 'downloaded through the redirect to its file server');
   assert.deepStrictEqual(fs.readdirSync(path.join(bear.folder, 'image')), ['bear photo.jpg'], "with a token: the thing's pictures");
 
+  // --- The main file of an import that names none: a file that prints as it is, over CAD and source files ---
+  const { preferredMainFile } = require('../src/server/site-details');
+  assert.strictEqual(preferredMainFile(['/m/hanger.scad', '/m/hanger.stl']), '/m/hanger.stl', 'the STL, not the OpenSCAD source that sorts first');
+  assert.strictEqual(preferredMainFile(['/m/a.step', '/m/b.STL', '/m/c.3mf']), '/m/c.3mf', 'a 3MF first');
+  assert.strictEqual(preferredMainFile(['/m/b.stl', '/m/a.obj', '/m/c.stl']), '/m/b.stl', 'the first of the best type');
+  assert.strictEqual(preferredMainFile(['/m/z.f3d', '/m/a.step']), '/m/z.f3d', 'only CAD files: the first');
+  assert.strictEqual(preferredMainFile([]), null);
+
   // --- Thingiverse behind Cloudflare's browser check: said so, not blamed on the token ---
   cloudflare = true;
   await assert.rejects(siteFiles.listFiles(THINGIVERSE, web), (error) => error.code === 'BLOCKED' && /Cloudflare/.test(error.message));

@@ -2,6 +2,12 @@
 
 All notable changes contributed via pull request are documented in this file.
 
+## [Unreleased]
+
+**Changes:**
+- **The right file becomes the model after a download.** When a Printables or Thingiverse model has no 3MF, the model is now its STL (or OBJ, PLY, AMF), with STEP, SCAD and other source files as its parts. Before, whichever file sorted first won, so a model could show up as its OpenSCAD source.
+- **Pick which MakerWorld profile is shown as the model.** **Download to Library…** with several print profiles has **Shown as the model**: MakerWorld's default profile unless you pick another, for example a newer version. The others become its parts.
+
 ## [10.22.0] - 2026-11-30
 
 Faster starts and backups on large libraries, bigger collections from Add Links, and quicker collection pages. Fixes and speed-ups sent in by a JusttPrint user, Lupolima (pull requests #12, #14, #15, #17 and #18). Thank you!

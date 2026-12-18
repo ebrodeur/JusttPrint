@@ -574,10 +574,26 @@ function makeModelFolder(parent, details) {
   throw new Error('Could not make a folder for the model');
 }
 
+/** Files that print as they are, best first. CAD and source files (STEP, SCAD, F3D…) come after them. */
+const MAIN_FILE_TYPES = ['.3mf', '.stl', '.obj', '.ply', '.amf'];
+
+/**
+ * The file to show as the model when an import does not name one: a 3MF, else an STL, OBJ, PLY or
+ * AMF, else any; the first in `paths` among equals. Null for none.
+ * @param {string[]} paths
+ */
+function preferredMainFile(paths) {
+  const rank = (p) => {
+    const i = MAIN_FILE_TYPES.indexOf(path.extname(p).toLowerCase());
+    return i < 0 ? MAIN_FILE_TYPES.length : i;
+  };
+  return paths.reduce((best, p) => (best === null || rank(p) < rank(best) ? p : best), /** @type {string | null} */ (null));
+}
+
 /**
  * Scan a model's folder, give its models the model's details (only empty fields; "Unknown" counts
  * as empty, and tags the scan gave are kept), and fold the online model into them. `mainName` is
- * the main file's name (the 3MF). Answers { inLibrary, mainFile }.
+ * the main file's name (the 3MF); without one, preferredMainFile picks it. Answers { inLibrary, mainFile }.
  */
 async function finishFolder(target, details, link, mainName, ctx) {
   const { rootFor } = require('./uploads');
@@ -603,7 +619,7 @@ async function finishFolder(target, details, link, mainName, ctx) {
 
   // One model, not the link and the files side by side: the online model goes into the files.
   const named = mainName ? path.join(target, mainName) : null;
-  const mainFile = (named && inLibrary.includes(named) && named) || inLibrary.find((p) => /\.3mf$/i.test(p)) || inLibrary[0] || null;
+  const mainFile = (named && inLibrary.includes(named) && named) || preferredMainFile(inLibrary);
   const online = require('./link-import').knownModels(database.db).get(linkKey(link));
   if (online && String(online.filePath).startsWith('url::') && inLibrary.length) {
     require('../core/merge-online-model').mergeOnlineModel(database.db, online.filePath, inLibrary, mainFile);
@@ -1032,6 +1048,7 @@ module.exports = {
   finishManualFolder,
   mainFileName,
   nameMainFile,
+  preferredMainFile,
   prepareManualFolder,
   resetCaptchaPause,
   download,

@@ -163,6 +163,22 @@ export function shownProfiles(profiles: MakerWorldProfile[], downloads: ProfileD
 }
 
 /**
+ * Download from MakerWorld, several profiles into a new folder: the chosen profiles one of which
+ * is shown as the model (the others become its parts), and which one. `wanted` is the one picked,
+ * or the one the link named; when it is not chosen, the first chosen (MakerWorld's default comes
+ * first). No choices when one profile is chosen, or the model has downloads (their main stays).
+ */
+export function mainProfileChoice(
+  profiles: MakerWorldProfile[],
+  chosen: string[],
+  downloads: ProfileDownload[],
+  wanted: string
+): { choices: MakerWorldProfile[]; mainId: string } {
+  const choices = profiles.length > 1 && !downloads.length ? profiles.filter((p) => chosen.includes(p.id)) : [];
+  return { choices: choices.length > 1 ? choices : [], mainId: choices.some((p) => p.id === wanted) ? wanted : choices[0]?.id || wanted };
+}
+
+/**
  * Upload files one after another, going on past a file the library refuses (a README or a picture
  * from a downloaded archive): the others still go into the model's folder and become one model with
  * the online one. Answers the names given to the uploaded files and why each refused one was skipped.
