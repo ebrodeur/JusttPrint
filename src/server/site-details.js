@@ -716,11 +716,30 @@ async function finishManualFolder({ url, folder, files = null }) {
   const target = require('./uploads').checkWritableFolder(folder, ctx);
   const { details } = (await getDetails(link.url)) || {};
   if (!details) throw new Error('MakerWorld has no model with this number');
+  // MakerWorld's zip of the model files is unpacked into the folder, keeping its folders, and
+  // removed; each file MakerWorld lists is kept as downloaded (makerworld-zip.js).
+  const zipper = require('./makerworld-zip');
+  /** @type {string[] | null} */
+  let added = null;
+  let unpacked = 0;
+  if (Array.isArray(files)) {
+    added = [];
+    for (const name of files.map((f) => path.basename(String(f)))) {
+      const full = path.join(target, name);
+      if (/\.zip$/i.test(name) && fs.existsSync(full)) {
+        const rels = await zipper.unpackZip(target, full, { details });
+        unpacked += rels.length;
+        added.push(...rels);
+      } else added.push(name);
+    }
+    const record = table().prepare('INSERT OR REPLACE INTO site_files (file_path, key, profile_id) VALUES (?, ?, ?)');
+    for (const { rel, id } of zipper.matchSiteFiles(target, added, details)) record.run(path.join(target, rel), linkKey(link), id);
+  }
   // The files keep MakerWorld's names: the folder carries the model's.
-  const mainName = mainFileName(target, Array.isArray(files) ? files.map(String) : null);
+  const mainName = mainFileName(target, added);
   const finished = await finishFolder(target, details, link, mainName, ctx);
   const media = await require('./site-media').saveSiteMedia(target, link, details);
-  return { folder: target, ...finished, media: media.saved.length };
+  return { folder: target, ...finished, media: media.saved.length, unpacked };
 }
 
 /**
@@ -771,13 +790,28 @@ const PROFILE_GAP_MS = 2500;
 let profileGapMs = PROFILE_GAP_MS;
 
 /**
+ * The model folder a downloaded file is in: the nearest model folder above it (a file can be in its
+ * `document/` folder, or in a folder of MakerWorld's zip), else its own folder.
+ * @param {string} filePath
+ */
+function modelFolderOf(filePath) {
+  const modelFolders = require('./model-folders');
+  let dir = path.dirname(filePath);
+  for (let i = 0; i < 4 && dir !== path.dirname(dir); i++) {
+    if (modelFolders.isModelFolder(dir)) return dir;
+    dir = path.dirname(dir);
+  }
+  return path.dirname(filePath);
+}
+
+/**
  * The model's folder from an earlier download (the folder of its downloaded profiles), when it is
  * still a library folder JusttPrint can write to; else null.
  */
 function earlierFolder(key, ctx) {
   for (const { filePath } of downloadsFor(key)) {
     try {
-      return require('./uploads').checkWritableFolder(path.dirname(filePath), ctx);
+      return require('./uploads').checkWritableFolder(modelFolderOf(filePath), ctx);
     } catch (_) {
       /* moved, read-only, outside the library: a new folder then */
     }

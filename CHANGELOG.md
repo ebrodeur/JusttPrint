@@ -19,9 +19,11 @@ Name the folders of your downloads the way you want, keep MakerWorld's own file 
 - **Pick which MakerWorld profile is shown as the model.** **Download to Library…** with several print profiles has **Shown as the model**: MakerWorld's default profile unless you pick another, for example a newer version. The others become its parts.
 - **Check that every file arrived.** A downloaded model's MakerWorld, Printables or Thingiverse section now says how many of the files the site lists are in the library, and which are not: for example *33 of 35 files are in the library. Not downloaded: guide.pdf, feet.stl*. Files you copied into the model's folder yourself count when the name and size match. G-code and SLA files count only when downloaded.
 - **Check Downloads** (**Settings → Library**) does this for every downloaded model and lists the ones missing files, with **Download Missing**. **Ask the Sites Again** gets the sites' file lists again, to find files a designer added after you downloaded.
+- **Add MakerWorld's zip as it is.** MakerWorld lets only a browser download a model's separate files, usually as one zip. **Add Downloaded Files…** in **Download from MakerWorld** now unpacks that zip into the model's folder, keeping MakerWorld's folders (so two files named *Drawer.stl* for different printers no longer clash), and removes the zip. Before, the zip was added as one archive. The files MakerWorld lists are remembered as downloaded.
 
 **Fixes:**
 - **Downloads say when a file is too large for the library.** A file from a model link that is larger than the Max File Size (50 MB unless changed) is saved but not added to the library. The result said to turn its file type on, which did not help. It now names the file and the limit, and where to raise it: **Settings → Scanning → File Size**. MakerWorld print profiles larger than the limit are listed too.
+- **Later downloads go into the model's folder.** A model whose first download put a file in its `document/` folder (a Printables PDF) could have its next files saved in `document/` too.
 
 ## [10.22.0] - 2026-11-30
 
