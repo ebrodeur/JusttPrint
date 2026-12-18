@@ -39,6 +39,7 @@ services:
       JUSTTPRINT_KEEP_SITE_FILE_NAMES: 'true'
       JUSTTPRINT_DOWNLOAD_ALL_FILES: 'true'
       JUSTTPRINT_FILE_TYPES: step,igs,f3d,f3z,scad,fcstd,obj,ply,amf,gcode,chitubox,lys
+      JUSTTPRINT_MAX_FILE_SIZE_MB: '500'
       JUSTTPRINT_AUTO_BACKUP: 'true'
       JUSTTPRINT_BACKUP_DIR: /mnt/user/Backups/system/local/justtprint
       JUSTTPRINT_LOG_LEVEL: info

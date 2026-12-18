@@ -157,6 +157,8 @@ Eric decided to have downloads land correctly named from the first import, and h
 | `feat/folder-name-format` | Upstream candidate (draft PR) | `JUSTTPRINT_FOLDER_FORMAT`, Radarr-style tokens `{Site}` `{site}` `{Designer}` `{Designer Name}` `{Site Id}` `{Title}` `{Original Title}` `{License}` `{Import Date}`, where `/` makes nested folders. `JUSTTPRINT_KEEP_SITE_FILE_NAMES`: MakerWorld profiles keep MakerWorld's own file name, and there are no startup renames. Also in Settings → Scanning → Organize, with a live preview. |
 | `feat/storage-folders` | Upstream candidate (draft PR) | `JUSTTPRINT_VERSIONS_DIR` (the files Upload New Version replaced) and `JUSTTPRINT_TRASH_DIR` (delete-from-library), both kept out of appdata. A folder a scan would look in is refused. |
 | `feat/download-all-files` | Upstream candidate (draft PR) | `JUSTTPRINT_DOWNLOAD_ALL_FILES`: Printables and Thingiverse downloads start with every file ticked (PDFs, CAD project files) except G-code and SLA, which are listed first under their own heading with a **Tick these** button. Added 2026-12-07. |
+| `feat/scan-size-limit` | Upstream candidate (draft PR) | Backlog item 7. Downloads from model links list files the scan left out and why (larger than the Max File Size, with the limit and where to raise it, instead of "turn its file type on"); `JUSTTPRINT_MAX_FILE_SIZE_MB` sets the limit (500 in this fork's stack). Added 2026-12-17. |
+| `feat/main-file-choice` | Upstream candidate (draft PR) | Backlog item 8. Without a 3MF, an import's main file is an STL, OBJ, PLY or AMF rather than a STEP or SCAD source that sorts first; **Download to Library…** with several MakerWorld profiles has **Shown as the model**. Added 2026-12-17. |
 | `feat/library-roles` | **Fork-only** | `JUSTTPRINT_ORIGINALS_DIR` becomes the Upload folder, and Organize Uploads refuses to touch it. `JUSTTPRINT_MODIFIED_DIR` is added to STL Home and is Organize's destination. |
 
 Eric's choices:
@@ -205,4 +207,4 @@ The server is Unraid 7.2 on x86_64. Port 5000 was free; Thingport (9123) and Bam
 ### Next
 
 - Eric picks the first backlog items to build. Each goes on a `feat/*` branch from `main`, then into `deploy`.
-- Draft upstream PRs for `feat/folder-name-format`, `feat/storage-folders` and `feat/download-all-files`, with Eric's OK.
+- Draft upstream PRs for `feat/folder-name-format`, `feat/storage-folders`, `feat/download-all-files`, `feat/scan-size-limit` and `feat/main-file-choice`, with Eric's OK.

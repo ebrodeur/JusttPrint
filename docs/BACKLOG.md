@@ -30,8 +30,8 @@ Features for this fork, based on the Phase 1 gaps and the Phase 4 test results (
 | 4 | [Provenance stored with the files](#4-provenance-stored-with-the-files) | 1 | Upstream PR (setting, off by default) | S–M |
 | 5 | [Originals / Modified link](#5-originals--modified-link) | 1, 3 | Fork-only first | L |
 | 6 | [Source site as a field](#6-source-site-as-a-field) | 1 | Upstream PR | S (filter), M (Organize) |
-| 7 | [Large files: clear message and an env var](#7-large-files-clear-message-and-an-env-var) | 2 | Upstream PR | S |
-| 8 | [Better main file after an import](#8-better-main-file-after-an-import) | 2 | Upstream PR | S |
+| 7 | [Large files: clear message and an env var](#7-large-files-clear-message-and-an-env-var) | 2 | Upstream PR | Done (`feat/scan-size-limit`) |
+| 8 | [Better main file after an import](#8-better-main-file-after-an-import) | 2 | Upstream PR | Done (`feat/main-file-choice`) |
 | 9 | [Manual backups don't push out daily ones](#9-manual-backups-dont-push-out-daily-ones) | none | Upstream PR | S |
 | 10 | [Name format for Organize's layout](#10-name-format-for-organizes-layout) | 3 | Upstream PR, with `feat/folder-name-format` | M |
 | 11 | [Fork housekeeping](#11-fork-housekeeping) | none | Fork-only | S |
