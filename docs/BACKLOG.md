@@ -24,8 +24,8 @@ Features for this fork, based on the Phase 1 gaps and the Phase 4 test results (
 
 | # | Item | Need | Where | Effort |
 |---|---|---|---|---|
-| 1 | [Complete-download check](#1-complete-download-check) | 2 | Upstream PR | M |
-| 2 | [MakerWorld model files: easier manual add](#2-makerworld-model-files-easier-manual-add) | 2 | Upstream PR | M |
+| 1 | [Complete-download check](#1-complete-download-check) | 2 | Upstream PR | Done (`feat/download-check`) |
+| 2 | [MakerWorld model files: easier manual add](#2-makerworld-model-files-easier-manual-add) | 2 | Upstream PR | Done (`feat/makerworld-zip-add`) |
 | 3 | [Protected Originals](#3-protected-originals) | 3 | Upstream PR (generic) | M |
 | 4 | [Provenance stored with the files](#4-provenance-stored-with-the-files) | 1 | Upstream PR (setting, off by default) | S–M |
 | 5 | [Originals / Modified link](#5-originals--modified-link) | 1, 3 | Fork-only first | L |
