@@ -2,7 +2,7 @@
 title: ebrodeur/JusttPrint fork
 description: How this friendly fork of ngolston/JusttPrint is laid out, kept in sync, built for the server, and how changes go back upstream.
 project: JusttPrint (fork)
-last_updated: 2026-12-07
+last_updated: 2026-12-17
 ---
 
 # ebrodeur/JusttPrint: fork guide
@@ -175,7 +175,7 @@ Still open, and not done:
 The server is Unraid 7.2 on x86_64. Port 5000 was free; Thingport (9123) and Bambuddy (8000, host network) don't clash.
 
 - **How it runs:** a Compose Manager stack, `unraid/compose.yaml`, in `/boot/config/plugins/compose.manager/projects/justtprint/`. It starts with the array. The Unraid template (`unraid/justtprint-fork.xml`) is for later, once the fork is stable.
-- **Updating:** after a push to `deploy` and its image build, run `unraid/update-justtprint.sh` on the server over SSH. It pulls `:deploy`, recreates the container only if the image changed, and removes this fork's old images.
+- **Updating:** after a push to `deploy` and its image build, copy `unraid/compose.yaml` to the stack folder if it changed, then run `unraid/update-justtprint.sh` on the server over SSH. It pulls `:deploy`, recreates the container only if the image or the stack's settings changed, and removes this fork's old images.
 - **Admin password:** `JUSTTPRINT_PASSWORD` in the stack's `.env` (Compose Manager → Edit Stack → Environment Variables). It's never in the repo.
 - **Folders:**
   - `printer_models` share (cache_ssd, then the array; not exported as a whole), mounted at the same path inside the container: `Originals`, `Modified`, `Versions`, `.Trash`.
@@ -186,8 +186,19 @@ The server is Unraid 7.2 on x86_64. Port 5000 was free; Thingport (9123) and Bam
   - `printer_models-Modified`: read/write for Eric's user; files are saved as `nobody:users` so the container can use them.
 - **Checked:** every setting from the stack was applied at start, Originals and Modified were found and watched, the container is healthy, and the web UI answers on port 5000. The update script was tested: it moved the stack to a new image and kept the database, and a second run did nothing.
 
+### Phase 4: imports, backup and restore, 2026-12-07 to 2026-12-17
+
+- **Printables** (no sign-in), 3 models: every file Printables lists arrived, with the site's names and sizes, including STEP, F3D and PDFs. Pictures go to `image/`, documents to `document/`.
+- **Download all files** (`feat/download-all-files`, deployed): Printables and Thingiverse downloads now start with every file ticked except G-code and SLA, which are listed first, unticked, with **Tick these**.
+- **Thingiverse** (Eric's API token, entered in the app), 1 model: both files (SCAD, STL) and the pictures arrived, plus the "remix of" link.
+- **MakerWorld** (Eric's sign-in, entered in the app), 1 model: all 22 print profiles as 3MF with MakerWorld's names, and all 15 pictures. The model's raw STL and STEP files were **not** downloaded: MakerWorld puts them behind a CAPTCHA. Workaround: download the zip on MakerWorld, then **Add Downloaded Files**. This is the biggest gap against "download all 3MF and CAD files" and goes in the backlog.
+- **Folder names:** `[Site] {Designer} [Site Id] {Title}`. `{Designer}` is the profile handle from the designer's page address on each site (`printables.com/@Tprints_2316167`, `makerworld.com/en/@benlevi`, `thingiverse.com/hsiehty`), which Eric chose over the display name.
+- **Provenance:** designer (name, handle, profile link), source link and licence are on every model; the full site page is kept in `site_details`.
+- **Max file size:** the scan skipped the 62 MB Thingiverse STL (default limit 50 MB, Settings → Performance; no environment variable). Raised to 500 MB in the app on 2026-12-17, the folder rescanned, the STL made the main file and the import re-run to give it its details. Nothing in Originals was changed.
+- **Backup and restore:** daily backups run (7 kept). A manual backup (Back Up Now), a setting changed after it, then Restore from that backup: the change was gone, every table's row count matched, the sign-ins and the server's login were kept, and the previous database was saved as `justtprint.db.before-restore` in App Data. A manual backup counts towards the 7 kept, so it drops the oldest daily one.
+- **Network shares:** checked by Eric in Finder.
+
 ### Next
 
-- Phase 4: test imports from MakerWorld, Printables and Thingiverse (Eric signs in to the sites in the app), plus a backup and a restore.
-- Phase 5: `docs/BACKLOG.md`.
-- Draft upstream PRs for `feat/folder-name-format` and `feat/storage-folders`, with Eric's OK.
+- Phase 5: `docs/BACKLOG.md` (MakerWorld raw files, protected Originals, Modified ↔ Original links, a completeness check against the site's file list).
+- Draft upstream PRs for `feat/folder-name-format`, `feat/storage-folders` and `feat/download-all-files`, with Eric's OK.
