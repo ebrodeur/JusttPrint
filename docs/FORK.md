@@ -198,7 +198,11 @@ The server is Unraid 7.2 on x86_64. Port 5000 was free; Thingport (9123) and Bam
 - **Backup and restore:** daily backups run (7 kept). A manual backup (Back Up Now), a setting changed after it, then Restore from that backup: the change was gone, every table's row count matched, the sign-ins and the server's login were kept, and the previous database was saved as `justtprint.db.before-restore` in App Data. A manual backup counts towards the 7 kept, so it drops the oldest daily one.
 - **Network shares:** checked by Eric in Finder.
 
+### Phase 5: backlog, 2026-12-17
+
+[BACKLOG.md](BACKLOG.md) lists 11 items from the Phase 1 gaps and the Phase 4 tests, each marked upstream PR or fork-only, with rough effort. Suggested order: large-file message and env var, better main file, then the complete-download check, MakerWorld zip add, provenance file and protected Originals.
+
 ### Next
 
-- Phase 5: `docs/BACKLOG.md` (MakerWorld raw files, protected Originals, Modified ↔ Original links, a completeness check against the site's file list).
+- Eric picks the first backlog items to build. Each goes on a `feat/*` branch from `main`, then into `deploy`.
 - Draft upstream PRs for `feat/folder-name-format`, `feat/storage-folders` and `feat/download-all-files`, with Eric's OK.
