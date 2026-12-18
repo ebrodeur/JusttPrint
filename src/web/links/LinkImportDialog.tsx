@@ -12,7 +12,7 @@ import { SiteSetupNotice } from './SiteSetup';
 import { exposeGlobal, onServerEvent, showMessage } from '../page';
 import { formatBytes } from '../shell/Storage';
 import { navigate } from '../shell/routes';
-import { mediaLine } from '../media/media';
+import { mediaLine, notAddedLine } from '../media/media';
 import { useCan } from '../session';
 
 declare global {
@@ -63,7 +63,8 @@ interface ImportResult {
   folder?: string;
   saved?: string[];
   /** Saved, but of a type the library does not scan. */
-  notScanned?: string[];
+  /** Downloaded files the scan did not add, with why (too large, or a type it does not scan). */
+  notAdded?: { name: string; reason: string }[];
   media?: number;
 }
 
@@ -363,9 +364,7 @@ export function LinkImportDialog() {
               `Downloaded ${saved.length === 1 ? saved[0] : `${saved.length} ${what}`} into ${result.folder}` +
               (result.media ? `, and ${mediaLine(result.media)}` : '') +
               (result.warning ? `. ${result.warning}` : '') +
-              (result.notScanned?.length
-                ? `. Not in the library: ${result.notScanned.join(', ')} (turn its file type on under Settings → Scanning → File Types)`
-                : '')
+              (result.notAdded?.length ? `. ${notAddedLine(result.notAdded).replace(/\.$/, '')}` : '')
           };
         } else if (result.status === 'added') {
           changes = {

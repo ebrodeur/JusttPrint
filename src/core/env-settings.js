@@ -52,6 +52,8 @@ const ENV_SETTINGS = [
     }
   ],
   ['JUSTTPRINT_SCAN_EXCLUDE', 'scanExcludeFolders', (value) => splitList(value).join('\n')],
+  // Scans skip larger files (Settings → Scanning → File Size; 50 MB unless set).
+  ['JUSTTPRINT_MAX_FILE_SIZE_MB', 'maxFileSizeMB', (value) => String(wholeNumber(value, 1, 1048576))],
   [
     'JUSTTPRINT_AI_SERVICE',
     'aiService',

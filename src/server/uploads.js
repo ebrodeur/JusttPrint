@@ -51,6 +51,36 @@ function maxUploadBytes(env = process.env) {
   return Math.round((Number.isFinite(mb) && mb > 0 ? mb : DEFAULT_MAX_UPLOAD_MB) * 1024 * 1024);
 }
 
+/** Scans skip files larger than this (Settings → Scanning → File Size, or JUSTTPRINT_MAX_FILE_SIZE_MB; 50 MB unless changed). */
+function scanMaxBytes() {
+  const row = database.db && database.db.prepare('SELECT value FROM settings WHERE key = ?').get('maxFileSizeMB');
+  const mb = row ? parseInt(row.value, 10) : NaN;
+  return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
+}
+
+/**
+ * The files at `paths` that the last scan did not add to the library, each with why:
+ * [{ name, reason }]. `otherwise` is the reason when the file is not too large.
+ * @param {string[]} paths
+ * @param {string} otherwise
+ */
+function notAddedFiles(paths, otherwise) {
+  const known = database.db.prepare('SELECT 1 FROM models WHERE filePath = ?');
+  const max = scanMaxBytes();
+  return paths
+    .filter((p) => !known.get(p))
+    .map((p) => {
+      let size = 0;
+      try {
+        size = fs.statSync(p).size;
+      } catch (_) {
+        /* gone */
+      }
+      const reason = size > max ? `larger than the Max File Size (${Math.round(max / 1024 / 1024)} MB, Settings → Scanning → File Size)` : otherwise;
+      return { name: path.basename(p), reason };
+    });
+}
+
 /** Size of the pieces the browser sends (JUSTTPRINT_UPLOAD_CHUNK_MB; lower it for a proxy that takes less). */
 function uploadChunkBytes(env = process.env) {
   const mb = Number(env.JUSTTPRINT_UPLOAD_CHUNK_MB);
@@ -400,6 +430,8 @@ module.exports = {
   candidateName,
   placeWithoutReplacing,
   maxUploadBytes,
+  notAddedFiles,
   rootFor,
+  scanMaxBytes,
   writeBody
 };

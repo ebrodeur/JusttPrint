@@ -2,6 +2,14 @@
 
 All notable changes contributed via pull request are documented in this file.
 
+## [Unreleased]
+
+**Fixes:**
+- **Downloads say when a file is too large for the library.** A file from a model link that is larger than the Max File Size (50 MB unless changed) is saved but not added to the library. The result said to turn its file type on, which did not help. It now names the file and the limit, and where to raise it: **Settings → Scanning → File Size**. MakerWorld print profiles larger than the limit are listed too.
+
+**Changes:**
+- **`JUSTTPRINT_MAX_FILE_SIZE_MB`** sets the largest file a scan adds, like the other container settings, so a new install can take large models from the start.
+
 ## [10.22.0] - 2026-11-30
 
 Faster starts and backups on large libraries, bigger collections from Add Links, and quicker collection pages. Fixes and speed-ups sent in by a JusttPrint user, Lupolima (pull requests #12, #14, #15, #17 and #18). Thank you!

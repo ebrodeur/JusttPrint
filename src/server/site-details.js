@@ -746,8 +746,9 @@ function earlierFolder(key, ctx) {
  * The folder is scanned, the new models get the designer, license and source link, and the
  * model's online model, if any, is folded into them (merge-online-model.js); the main file (the
  * profile `mainProfileId`, else the default one) gets its print history. When MakerWorld stops a
- * download partway (its robot check), what was saved is kept and `missing` lists the rest.
- * Answers { folder, saved, inLibrary, mainFile, missing, warning }.
+ * download partway (its robot check), what was saved is kept and `missing` lists the rest;
+ * `notAdded` lists the saved files the scan did not add, with why ([{ name, reason }]).
+ * Answers { folder, saved, inLibrary, mainFile, missing, warning, notAdded }.
  * @param {{ url: string, folder: string, profileId?: string, profileIds?: string[] | null, mainProfileId?: string | null }} request
  * @param {{ event?: any, fetchImpl?: typeof httpsFetch, onProgress?: ((progress: { label: string, received: number, total: number }) => void) | null }} [options]
  */
@@ -760,7 +761,7 @@ async function download(
   if (!account.authHeaders()) throw signInError();
   if (Date.now() < captchaUntil) throw captchaError();
 
-  const { checkWritableFolder, maxUploadBytes, placeWithoutReplacing } = require('./uploads');
+  const { checkWritableFolder, maxUploadBytes, notAddedFiles, placeWithoutReplacing } = require('./uploads');
   const ctx = require('./path-context').networkPathContext();
   const parent = checkWritableFolder(folder, ctx);
 
@@ -793,7 +794,7 @@ async function download(
   if (!todo.length && reused) {
     const finishedAgain = await finishFolder(reused, details, link, mainFileOf(key, details, mainProfileId || wantedId), ctx);
     const media = await require('./site-media').saveSiteMedia(reused, link, details, { fetchImpl });
-    return { folder: reused, saved: [], ...finishedAgain, missing: [], warning: null, media: media.saved.length };
+    return { folder: reused, saved: [], ...finishedAgain, missing: [], warning: null, notAdded: [], media: media.saved.length };
   }
   const target = reused || makeModelFolder(parent, details);
 
@@ -835,7 +836,12 @@ async function download(
   // The model's pictures, guides and videos with its files.
   if (onProgress) onProgress({ label: 'Pictures and documents', received: 0, total: 0 });
   const media = await require('./site-media').saveSiteMedia(target, link, details, { fetchImpl });
-  return { folder: target, saved, ...finished, missing, warning, media: media.saved.length };
+  // Saved but not in the library: a print profile larger than the Max File Size.
+  const notAdded = notAddedFiles(
+    saved.map((name) => path.join(target, name)),
+    'not added by the scan'
+  );
+  return { folder: target, saved, ...finished, missing, warning, notAdded, media: media.saved.length };
 }
 
 /** The main file's name: the profile `mainProfileId` when downloaded, else the default profile, else any. */

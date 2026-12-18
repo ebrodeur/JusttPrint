@@ -9,7 +9,7 @@ import { SITE_LABELS, type MakerWorldDetails, type ProfileDownload } from '../ma
 import { exposeGlobal, onServerEvent } from '../page';
 import { formatBytes } from '../shell/Storage';
 import { navigate } from '../shell/routes';
-import { mediaLine } from '../media/media';
+import { mediaLine, notAddedLine } from '../media/media';
 import { FileChecklist, type SiteFile } from './FileChecklist';
 
 declare global {
@@ -30,7 +30,8 @@ interface Result {
   saved: string[];
   mainFile: string | null;
   warning?: string | null;
-  notScanned?: string[];
+  /** Downloaded files the scan did not add, with why (too large, or a type it does not scan). */
+  notAdded?: { name: string; reason: string }[];
   /** Pictures and documents saved from the model's page (src/server/site-media.js). */
   media?: number;
 }
@@ -115,7 +116,7 @@ export function SiteFilesDownloadDialog() {
             : `Every chosen file was already in ${result.folder}.`,
           result.media ? `Also ${mediaLine(result.media)}.` : '',
           result.warning ? `${result.warning}.` : '',
-          result.notScanned?.length ? `Not in the library: ${result.notScanned.join(', ')} (turn its file type on under Settings → Scanning → File Types).` : ''
+          notAddedLine(result.notAdded)
         ]
           .filter(Boolean)
           .join(' ')

@@ -285,7 +285,7 @@ async function importLink(raw, deps, options = {}) {
         folder: result.folder,
         media: result.media || 0,
         saved: result.saved,
-        notScanned: result.notScanned || []
+        notAdded: result.notAdded || []
       };
     } catch (error) {
       warning = `Not downloaded: ${error.message.replace(/\.$/, '')}. ${existing ? 'The online model stays.' : 'Added as an online model.'}`;
@@ -312,7 +312,8 @@ async function importLink(raw, deps, options = {}) {
         warning: result.warning || null,
         folder: result.folder,
         media: result.media || 0,
-        saved: result.saved
+        saved: result.saved,
+        notAdded: result.notAdded || []
       };
     } catch (error) {
       const what = existing ? 'The online model stays.' : 'Added as an online model.';

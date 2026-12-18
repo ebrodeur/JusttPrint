@@ -9,7 +9,16 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { PassThrough } = require('stream');
-const { candidateName, checkUploadName, maxUploadBytes, placeWithoutReplacing, rootFor, writeBody } = require('../src/server/uploads');
+const {
+  candidateName,
+  checkUploadName,
+  maxUploadBytes,
+  notAddedFiles,
+  placeWithoutReplacing,
+  rootFor,
+  scanMaxBytes,
+  writeBody
+} = require('../src/server/uploads');
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -75,6 +84,36 @@ test('the upload limit comes from JUSTTPRINT_MAX_UPLOAD_MB', () => {
   assert.strictEqual(maxUploadBytes({}), 2048 * 1024 * 1024);
   assert.strictEqual(maxUploadBytes({ JUSTTPRINT_MAX_UPLOAD_MB: '50' }), 50 * 1024 * 1024);
   assert.strictEqual(maxUploadBytes({ JUSTTPRINT_MAX_UPLOAD_MB: 'lots' }), 2048 * 1024 * 1024);
+});
+
+test('files the scan left out say why: larger than the Max File Size, or the reason given', () => {
+  const Database = require('better-sqlite3');
+  const database = require('../src/core/database');
+  const before = database.db;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jp-not-added-'));
+  database.db = new Database(':memory:');
+  try {
+    database.db.exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE models (filePath TEXT);');
+    assert.strictEqual(scanMaxBytes(), 50 * 1024 * 1024, '50 MB unless set');
+    database.db.prepare("INSERT INTO settings (key, value) VALUES ('maxFileSizeMB', '1')").run();
+    assert.strictEqual(scanMaxBytes(), 1024 * 1024);
+    const big = path.join(dir, 'big.stl');
+    fs.writeFileSync(big, '');
+    fs.truncateSync(big, 2 * 1024 * 1024);
+    const other = path.join(dir, 'hanger.scad');
+    fs.writeFileSync(other, 'cube();');
+    const added = path.join(dir, 'added.stl');
+    fs.writeFileSync(added, 'solid');
+    database.db.prepare('INSERT INTO models (filePath) VALUES (?)').run(added);
+    assert.deepStrictEqual(notAddedFiles([big, other, added], 'its file type is not scanned'), [
+      { name: 'big.stl', reason: 'larger than the Max File Size (1 MB, Settings → Scanning → File Size)' },
+      { name: 'hanger.scad', reason: 'its file type is not scanned' }
+    ]);
+  } finally {
+    database.db.close();
+    database.db = before;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a folder belongs to the deepest library root that holds it', () => {
