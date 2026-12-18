@@ -1785,7 +1785,7 @@ async function browserChecks(base, wsUrl, session) {
         await page.click('.jp-model-page__back');
         await page.waitForSelector(card, { timeout: 10000 }).catch(() => {});
         await page.click('#jp-sidebar-toggle');
-        // The card is still selected from the page: the first click unselects it, the next shows its details.
+        // The card is still selected from the page: a click shows its details (a second try if the first is lost).
         const detailsShown = () =>
           page.waitForSelector('#model-details #jp-details-edit', { state: 'visible', timeout: 5000 }).then(
             () => true,
@@ -2330,7 +2330,11 @@ async function browserChecks(base, wsUrl, session) {
       );
       await page.click(`.file-grid .file-item-detailed[data-filepath="${String(movedTo).replace(/"/g, '\\"')}"] .file-name`);
       await page.waitForTimeout(300);
-      check('clicking the selected card again unselects it', (await selectedPaths()).length === 0 && !(await page.isVisible('#model-details')));
+      const again = await selectedPaths();
+      check(
+        'clicking the selected card again keeps it selected and its details shown',
+        again.length === 1 && again[0] === movedTo && (await page.isVisible('#model-details'))
+      );
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
       const allSelected = await page
         .waitForFunction(() => document.querySelector('#multi-edit-panel .selected-count')?.textContent?.trim() === '3 models selected', null, {

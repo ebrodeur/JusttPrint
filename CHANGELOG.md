@@ -26,6 +26,9 @@ Name the folders of your downloads the way you want, keep MakerWorld's own file 
 **Fixes:**
 - **Downloads say when a file is too large for the library.** A file from a model link that is larger than the Max File Size (50 MB unless changed) is saved but not added to the library. The result said to turn its file type on, which did not help. It now names the file and the limit, and where to raise it: **Settings → Scanning → File Size**. MakerWorld print profiles larger than the limit are listed too.
 - **Later downloads go into the model's folder.** A model whose first download put a file in its `document/` folder (a Printables PDF) could have its next files saved in `document/` too.
+- **A click on a model card does the same thing every time.** A click selects the model and shows it in the details sidebar; clicking it again keeps it shown (close the sidebar with its ×, or click empty space in the grid). Before, a second click unselected it, and a model with many pictures (a MakerWorld model) showed its details late, so a click could seem to do nothing or undo the first one.
+- **The card's picture arrows are small buttons.** On a card with several pictures, the arrows that step through them are now small buttons at the middle of each side. They were strips down both edges of the picture, so a click near an edge changed the picture (and, after 2 seconds, the model's main picture) instead of selecting it.
+- **The tick box is ticked only while choosing several.** The model shown in the details is marked by its outline; the tick box at the top left fills in only when you choose models with **Select** or Ctrl/Cmd-click. **Open** (top right) opens the model's page and a double-click opens the 3D preview, as before.
 
 ## [10.22.0] - 2026-11-30
 

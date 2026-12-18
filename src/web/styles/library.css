@@ -450,7 +450,20 @@
   object-fit: cover;
   border-radius: 0;
 }
-/* Carousel: the halves of the preview step through the images; small chevrons on hover. */
+/*
+ * Carousel: small chevron buttons at the middle of each side step through the images. They were
+ * full-height strips (a third of the picture), so a click meant to open the model often changed
+ * its picture instead.
+ */
+.file-grid .jp-model-card .thumbnail-nav-left,
+.file-grid .jp-model-card .thumbnail-nav-right {
+  top: 50% !important;
+  box-sizing: border-box;
+  width: 32px !important;
+  height: 48px !important;
+  margin-top: -24px;
+  border-radius: var(--jp-radius-sm);
+}
 .file-grid .jp-model-card .thumbnail-nav-left {
   justify-content: flex-start;
   padding-left: 6px;
@@ -524,16 +537,19 @@
     opacity var(--jp-transition),
     background-color var(--jp-transition);
 }
+/*
+ * Ticked only while choosing (Select, Ctrl/Cmd-click): the model shown in the details is
+ * marked by its outline, so a plain click no longer looks like choosing it.
+ */
 .file-grid .jp-model-card:hover .jp-model-card__check,
 .file-grid .jp-model-card:focus-within .jp-model-card__check,
-.file-grid .jp-model-card.selected .jp-model-card__check,
 body.jp-editing .file-grid .jp-model-card .jp-model-card__check {
   opacity: 1;
 }
 .file-grid .jp-model-card .jp-model-card__check:hover {
   background: rgba(8, 12, 18, 0.8);
 }
-.file-grid .jp-model-card .jp-model-card__check[aria-checked='true'] {
+body.jp-editing .file-grid .jp-model-card .jp-model-card__check[aria-checked='true'] {
   border-color: var(--jp-accent);
   background: var(--jp-accent);
   color: var(--jp-on-accent);
@@ -544,7 +560,7 @@ body.jp-editing .file-grid .jp-model-card .jp-model-card__check {
 }
 /* Touch screens have no hover: the checkbox shows only while choosing (Select). */
 @media (hover: none) {
-  .file-grid .jp-model-card:hover:not(.selected) .jp-model-card__check {
+  .file-grid .jp-model-card:hover .jp-model-card__check {
     opacity: 0;
   }
   body.jp-editing .file-grid .jp-model-card .jp-model-card__check {

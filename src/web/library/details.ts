@@ -55,7 +55,9 @@ export async function showModelDetails(filePath: string) {
   const token = ++detailsToken;
   detailsPath = filePath;
   try {
-    const model = await modelApi.get<GridModel & Record<string, unknown>>(filePath);
+    // Without its pictures: they can be megabytes (a MakerWorld model with many photos), and the
+    // panel's gallery fetches them itself; with them the panel showed late and a second click undid it.
+    const model = await modelApi.withoutPictures<GridModel & Record<string, unknown>>(filePath);
     if (token !== detailsToken || !model) return;
     hideBundleDetails();
     const details = panel('model-details');
@@ -337,7 +339,10 @@ export function showCardMenu(filePath: string, x: number, y: number) {
   window.contextMenu?.show(menuTarget(filePath), x, y);
 }
 
-/** A plain click: select the card and show its details (a second click unselects), or toggle it in multi-edit. */
+/**
+ * A plain click: select the card and show its details (clicking it again keeps it shown; the
+ * details' close button, Esc or a click on empty grid space unselects), or toggle it in multi-edit.
+ */
 function toggleCard(card: TapCard, filePath: string) {
   if (card?._suppressTap) return;
   if (multiEdit) {
@@ -350,11 +355,8 @@ function toggleCard(card: TapCard, filePath: string) {
     navigate('model', filePath);
     return;
   }
-  if (selection.size === 1 && selection.has(filePath)) {
-    selection.clear();
-    panel('model-details')?.classList.add('hidden');
-    return;
-  }
+  // Already shown: a repeated or impatient click changes nothing.
+  if (selection.size === 1 && selection.has(filePath) && detailsPath === filePath && !panel('model-details')?.classList.contains('hidden')) return;
   selection.set([filePath]);
   showModelDetails(filePath);
 }
