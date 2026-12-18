@@ -10,7 +10,7 @@ import { formatBytes } from '../shell/Storage';
 import { navigate } from '../shell/routes';
 import { MakerWorldAccountNote } from './MakerWorldAccountNote';
 import { accountStatus, uploadEach, type MakerWorldDetails, type ProfileDownload } from './makerworld';
-import { mediaLine } from '../media/media';
+import { mediaLine, notAddedLine } from '../media/media';
 import { ProfileChecklist } from './ProfileChecklist';
 
 declare global {
@@ -29,6 +29,8 @@ interface DownloadResult {
   mainFile?: string | null;
   missing?: string[];
   warning?: string | null;
+  /** Downloaded profiles the scan did not add, with why (larger than the Max File Size). */
+  notAdded?: { name: string; reason: string }[];
   signIn?: boolean;
   error?: string;
 }
@@ -137,7 +139,11 @@ export function MakerWorldDownloadDialog() {
       const what = saved.length
         ? `Downloaded ${saved.length === 1 ? saved[0] : `${saved.length} print profiles`} into ${result.folder}.`
         : `Every chosen profile was already in ${result.folder}.`;
-      setSummary(`${what}${result.media ? ` Also ${mediaLine(result.media)}.` : ''}${result.warning ? ` ${result.warning}.` : ''}`);
+      setSummary(
+        [what, result.media ? `Also ${mediaLine(result.media)}.` : '', result.warning ? `${result.warning}.` : '', notAddedLine(result.notAdded)]
+          .filter(Boolean)
+          .join(' ')
+      );
       if (result.missing?.length && /not a robot/i.test(result.warning || '')) setBlocked(true);
       setDone(true);
       // The online model became these files: show the main one (the 3MF when there is one).

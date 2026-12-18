@@ -14,6 +14,10 @@ Name the folders of your downloads the way you want, keep MakerWorld's own file 
 - **Choose where kept versions go.** The files **Upload New Version** replaces are whole model files, kept in the data folder until now. Docker: `JUSTTPRINT_VERSIONS_DIR` puts them in a folder of your own, for example on a large drive instead of appdata. Versions kept before stay where they are.
 - **One trash folder.** Models deleted **from the library** (files kept) go to a `.JusttPrint Trash` folder at the top of each library folder. Docker: `JUSTTPRINT_TRASH_DIR` puts them all in one folder instead, with a folder per library folder inside.
 - A folder JusttPrint scans is never used for either (its files would come back as models): the log says so, and the usual place is used.
+- **`JUSTTPRINT_MAX_FILE_SIZE_MB`** sets the largest file a scan adds, like the other container settings, so a new install can take large models from the start.
+
+**Fixes:**
+- **Downloads say when a file is too large for the library.** A file from a model link that is larger than the Max File Size (50 MB unless changed) is saved but not added to the library. The result said to turn its file type on, which did not help. It now names the file and the limit, and where to raise it: **Settings → Scanning → File Size**. MakerWorld print profiles larger than the limit are listed too.
 
 ## [10.22.0] - 2026-11-30
 

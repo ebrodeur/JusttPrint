@@ -36,6 +36,15 @@ test('scan exclusions are stored one per line', () => {
   assert.strictEqual(byKey(settingsFromEnv({ JUSTTPRINT_SCAN_EXCLUDE: 'cache, renders' }, ctx)).scanExcludeFolders, 'cache\nrenders');
 });
 
+test('the largest file a scan adds is a whole number of MB', () => {
+  assert.strictEqual(byKey(settingsFromEnv({ JUSTTPRINT_MAX_FILE_SIZE_MB: ' 500 ' }, ctx)).maxFileSizeMB, '500');
+  for (const bad of ['0', '-5', '1.5', 'big']) {
+    const result = settingsFromEnv({ JUSTTPRINT_MAX_FILE_SIZE_MB: bad }, ctx);
+    assert.strictEqual(result.settings.length, 0, bad);
+    assert.match(result.errors[0], /JUSTTPRINT_MAX_FILE_SIZE_MB: expected a whole number/);
+  }
+});
+
 test('AI settings are validated', () => {
   const ok = byKey(
     settingsFromEnv(

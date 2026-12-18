@@ -179,6 +179,7 @@ async function main() {
   assert.deepStrictEqual(fs.readdirSync(path.join(folder, 'image')), ['front_view.jpg']);
   assert.deepStrictEqual(fs.readdirSync(path.join(folder, 'document')), ['stand.pdf']);
   assert.strictEqual(result.media, 2);
+  assert.deepStrictEqual(result.notAdded, [], 'every model file is in the library');
   assert.ok(require('../src/server/model-folders').isModelFolder(folder));
   // The site's tags became the files' own tags, once.
   const tagsOf = (filePath) =>

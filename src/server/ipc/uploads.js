@@ -7,7 +7,7 @@ const { ipcMain } = require('../runtime');
 const { readStlHomeDirectories } = require('../../core/library-paths');
 const { networkPathContext } = require('../path-context');
 const { isInsideOrSame } = require('../server-paths');
-const { allowedUploadExtensions, checkFolder, maxUploadBytes, rootFor, uploadChunkBytes } = require('../uploads');
+const { allowedUploadExtensions, checkFolder, maxUploadBytes, notAddedFiles, rootFor, scanMaxBytes, uploadChunkBytes } = require('../uploads');
 
 /** What the upload dialog checks before sending: the file types, the size limits, and the size of the pieces it sends. */
 ipcMain.handle('get-upload-info', async () => ({
@@ -18,13 +18,6 @@ ipcMain.handle('get-upload-info', async () => ({
   // Pictures, videos and documents a model folder takes (model-folders.js).
   mediaExtensions: require('../model-folders').mediaExtensions()
 }));
-
-/** Scans skip files larger than this (Settings → Scanning → File Size; 50 MB unless changed). */
-function scanMaxBytes() {
-  const row = database.db && database.db.prepare('SELECT value FROM settings WHERE key = ?').get('maxFileSizeMB');
-  const mb = row ? parseInt(row.value, 10) : NaN;
-  return (Number.isFinite(mb) && mb > 0 ? mb : 50) * 1024 * 1024;
-}
 
 /**
  * After a batch of uploads: scan the folder so the new models show up. `filePaths` (the files
@@ -50,20 +43,10 @@ ipcMain.handle('add-uploaded-files', async (event, folder, filePaths, partOf) =>
   const media = paths.filter(isMedia).length;
   if (modelFolders.isModelFolder(dir)) require('../events').broadcast('folder-changed', { path: modelFolders.folderKey(dir) });
   // Files that did not become models, and why (the upload's summary lists them).
-  const max = scanMaxBytes();
-  const notAdded = paths
-    .filter((p) => !isKnown(p) && !isMedia(p))
-    .map((p) => {
-      let size = 0;
-      try {
-        size = require('fs').statSync(p).size;
-      } catch (_) {
-        /* gone */
-      }
-      const reason =
-        size > max ? `larger than the Max File Size (${Math.round(max / 1024 / 1024)} MB, Settings → Scanning → File Size)` : 'not added by the scan';
-      return { name: path.basename(p), reason };
-    });
+  const notAdded = notAddedFiles(
+    paths.filter((p) => !isMedia(p)),
+    'not added by the scan'
+  );
   const parts =
     typeof partOf === 'string' && partOf
       ? require('../../core/models').setModelParts(

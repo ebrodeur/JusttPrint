@@ -264,8 +264,9 @@ function plainName(name, fallback) {
  * an earlier download, skipping files already there. Then the folder is scanned, the new models
  * get the designer, license and source link, the online model is folded into them, and a single
  * main file is named after the model. A failure partway keeps what was saved: `missing` lists
- * the rest; `notScanned` the saved files of types the library does not scan.
- * Answers { folder, saved, inLibrary, mainFile, missing, warning, notScanned }.
+ * the rest; `notAdded` the saved files the scan did not add, with why ([{ name, reason }]:
+ * larger than the Max File Size, or a type the library does not scan).
+ * Answers { folder, saved, inLibrary, mainFile, missing, warning, notAdded }.
  */
 /**
  * @param {{ url: string, folder: string, fileIds?: string[] | null }} request
@@ -277,7 +278,7 @@ async function downloadFiles({ url, folder, fileIds = null }, { fetchImpl = http
   if (link.site === 'thingiverse' && !token()) throw needsTokenError();
   const key = linkKey(link);
   const siteDetails = require('./site-details');
-  const { checkWritableFolder, maxUploadBytes, placeWithoutReplacing } = require('./uploads');
+  const { checkWritableFolder, maxUploadBytes, notAddedFiles, placeWithoutReplacing } = require('./uploads');
   const ctx = require('./path-context').networkPathContext();
   const parent = checkWritableFolder(folder, ctx);
 
@@ -372,10 +373,12 @@ async function downloadFiles({ url, folder, fileIds = null }, { fetchImpl = http
   const site = await siteDetails.getDetails(link.url, { fetchImpl }).catch(() => null);
   const extraPictures = link.site === 'thingiverse' && token() ? await require('./site-media').thingiversePictures(link.id, fetchImpl) : [];
   const media = await require('./site-media').saveSiteMedia(target, link, site && site.details, { fetchImpl, extraPictures });
-  // Saved but not in the library: a type the library does not scan (Settings → Scanning → File Types).
-  const known = database.db.prepare('SELECT 1 FROM models WHERE filePath = ?');
-  const notScanned = modelNames.filter((name) => !known.get(path.join(target, name)));
-  return { folder: target, saved, ...finished, missing, warning, notScanned, media: media.saved.length };
+  // Saved but not in the library: too large, or a type the library does not scan.
+  const notAdded = notAddedFiles(
+    modelNames.map((name) => path.join(target, name)),
+    'its file type is not scanned (Settings → Scanning → File Types)'
+  );
+  return { folder: target, saved, ...finished, missing, warning, notAdded, media: media.saved.length };
 }
 
 /** Whether a Thingiverse token is set (never the token itself). */

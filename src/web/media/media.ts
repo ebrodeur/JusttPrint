@@ -79,3 +79,7 @@ export function folderOf(filePath: string): string {
 
 /** "3 pictures and documents from the model's page" (after a site download). */
 export const mediaLine = (count: number) => `${count} ${count === 1 ? 'picture or document' : 'pictures and documents'} from the model's page`;
+
+/** Downloaded files the scan did not add, with why: "Not in the library: a.stl: larger than …." or ''. */
+export const notAddedLine = (notAdded: { name: string; reason: string }[] | undefined) =>
+  notAdded?.length ? `Not in the library: ${notAdded.map((file) => `${file.name}: ${file.reason}`).join('; ')}.` : '';

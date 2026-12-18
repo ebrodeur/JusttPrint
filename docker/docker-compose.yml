@@ -89,6 +89,7 @@ services:
       # - JUSTTPRINT_ORGANIZE_DESTINATION=/mnt/user
       # - JUSTTPRINT_FILE_TYPES=obj,step
       # - JUSTTPRINT_SCAN_EXCLUDE=cache,renders
+      # - JUSTTPRINT_MAX_FILE_SIZE_MB=500
       # - JUSTTPRINT_AI_SERVICE=openai
       # - JUSTTPRINT_AI_API_KEY=sk-...
       # - JUSTTPRINT_AI_MODEL=gpt-5-nano
