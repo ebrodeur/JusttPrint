@@ -27,7 +27,8 @@ import { ModelGallery } from '../media/ModelGallery';
 import { ModelMediaSection, YoutubeVideo } from '../media/ModelMediaSection';
 import { ModelUploadButton, useModelUpload } from '../media/ModelUpload';
 import { DeletePrintButton, DescriptionSection, NotesPanel, PageStatus, PageTags } from './ModelPageParts';
-import { getSiteDetails, siteModelUrl, type MakerWorldDetails } from '../makerworld/makerworld';
+import { getSiteDetails, siteModelUrl, type MakerWorldDetails, type SiteDetailsResult } from '../makerworld/makerworld';
+import { ModelFiles } from './ModelFiles';
 import { folderOf } from '../media/media';
 import { extensionOf, isArchive } from '../thumbnails/formats';
 
@@ -367,6 +368,8 @@ export function ModelView({
   const [slicers, setSlicers] = useState<Slicer[]>([]);
   /** The model's site's details (its description, videos and PDF), when it came from one. */
   const [site, setSite] = useState<MakerWorldDetails | null>(null);
+  /** The same with its downloads and which of its files are in the library (the Files list). */
+  const [siteResult, setSiteResult] = useState<SiteDetailsResult | null>(null);
   /** The gallery's pictures, loaded after the details (null while they come). */
   const [pictures, setPictures] = useState<string[] | null>(null);
   const [libraryRoots, setLibraryRoots] = useState<string[]>([]);
@@ -389,10 +392,19 @@ export function ModelView({
     const link = siteModelUrl(next);
     if (link)
       getSiteDetails(link.url).then(
-        (found) => setSite(found?.details || null),
-        () => setSite(null)
+        (found) => {
+          setSite(found?.details || null);
+          setSiteResult(found || null);
+        },
+        () => {
+          setSite(null);
+          setSiteResult(null);
+        }
       );
-    else setSite(null);
+    else {
+      setSite(null);
+      setSiteResult(null);
+    }
     if (next.id) prints.events(next.id).then(setEvents, () => setEvents([]));
   }, [filePath]);
 
@@ -402,6 +414,7 @@ export function ModelView({
     setFiles([]);
     setEvents([]);
     setSite(null);
+    setSiteResult(null);
     void load();
     loadSlicers().then(setSlicers, () => {});
     // Only the page's own box: the window's scroll is the library's place (grid/LibraryGrid.tsx), kept for going back.
@@ -520,6 +533,7 @@ export function ModelView({
       description={model.description}
       siteDescription={site?.description}
       siteDescriptionEnglish={site?.descriptionEnglish}
+      compact={compact}
     />
   );
 
@@ -696,23 +710,34 @@ export function ModelView({
 
   const notes = <NotesPanel filePath={model.filePath} notes={model.notes} onSaved={() => void load()} />;
 
-  const fileList = files.length > 1 && (
-    <section className="jp-card jp-model-page__panel" aria-label={`Files (${files.length})`}>
-      <h2 className="jp-panel-title">Files ({files.length})</h2>
-      <ul className="jp-model-page__file-list">
-        {files.map((file) => (
-          <li key={file.filePath}>
-            {file.filePath === model.filePath ? (
-              <strong>{file.fileName}</strong>
-            ) : (
-              <button type="button" className="jp-link-button" onClick={() => navigate('model', file.filePath)}>
-                {file.fileName}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
+  const listedFiles = files.length ? files : [{ filePath: model.filePath, fileName: model.fileName || null, size: model.size || null, image: null }];
+  const fileList = (
+    <ModelFiles
+      key={`files:${model.filePath}`}
+      files={listedFiles}
+      currentPath={model.filePath}
+      folder={folderOf(model.filePath)}
+      site={siteResult}
+      compact={compact}
+      row={(file, current) => <FileRow key={file.filePath} file={file} current={current} />}
+      onChanged={() => void load()}
+      extra={
+        !compact &&
+        !online &&
+        !inZip &&
+        files.length > 1 && (
+          <p className="jp-meta">
+            <button type="button" className="jp-link-button" id="jp-model-page-folder" onClick={() => navigate('folder', folderPath)}>
+              The folder as one model
+            </button>{' '}
+            (all its files, notes and kit progress) ·{' '}
+            <button type="button" className="jp-link-button" id="jp-model-page-assembly" onClick={() => window.openAssembly?.(folderPath)}>
+              Assembly view
+            </button>
+          </p>
+        )
+      }
+    />
   );
 
   const history = historySlot ? (
@@ -928,11 +953,11 @@ export function ModelView({
         {header}
         {gallery}
         {details}
+        {fileList}
         {description}
         {siteSection}
         {media}
         {notes}
-        {fileList}
         {!online && <KitChecklist target={model.filePath} />}
         {history}
         {!online && !inZip && <PrintedFiles filePath={model.filePath} />}
@@ -1007,27 +1032,7 @@ export function ModelView({
           {siteSection}
           {media}
 
-          <section className="jp-card jp-model-page__files" aria-labelledby="jp-model-page-files">
-            <h2 className="jp-panel-title" id="jp-model-page-files">
-              Files <span className="jp-meta">{Math.max(files.length, 1)}</span>
-            </h2>
-            {!online && !inZip && files.length > 1 && (
-              <p className="jp-meta">
-                <button type="button" className="jp-link-button" id="jp-model-page-folder" onClick={() => navigate('folder', folderPath)}>
-                  The folder as one model
-                </button>{' '}
-                (all its files, notes and kit progress) ·{' '}
-                <button type="button" className="jp-link-button" id="jp-model-page-assembly" onClick={() => window.openAssembly?.(folderPath)}>
-                  Assembly view
-                </button>
-              </p>
-            )}
-            <ul className="jp-model-page__file-rows" id="jp-model-page-file-grid">
-              {(files.length ? files : [{ filePath: model.filePath, fileName: model.fileName || null, size: model.size || null, image: null }]).map((file) => (
-                <FileRow key={file.filePath} file={file} current={file.filePath === model.filePath} />
-              ))}
-            </ul>
-          </section>
+          {fileList}
 
           {!online && <MoreLikeThis key={`alike:${model.filePath}`} filePath={model.filePath} />}
         </div>

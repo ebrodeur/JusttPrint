@@ -2,7 +2,7 @@
  * MakerWorld in the browser: the details the JusttPrint backend reads from MakerWorld
  * (src/core/makerworld.js), the sign-in status, and formatting for the details panel.
  */
-import { callAction } from '../api';
+import { callAction, uploadFile, uploads } from '../api';
 import { formatDuration, formatGrams } from '../format';
 
 export { formatDuration, formatGrams };
@@ -306,4 +306,52 @@ export function gcodeSummary(print: GcodePrint): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** What Upload to Library answers: a line to show, and the model's main file to open. */
+export interface UploadToModelResult {
+  ok: boolean;
+  summary: string;
+  mainFile: string | null;
+}
+
+/** "Unpacked 83 files from the zip into …" / "Added 2 files into …" */
+export function uploadedLine(added: string[], unpacked: number, folder: string): string {
+  const zips = added.filter((name) => /\.zip$/i.test(name)).length;
+  const what = zips
+    ? `Unpacked ${unpacked} ${unpacked === 1 ? 'file' : 'files'} from ${zips === 1 ? 'the zip' : `${zips} zips`}${added.length > zips ? ` and added ${added.length - zips} more` : ''}`
+    : `Added ${added.length === 1 ? added[0] : `${added.length} files`}`;
+  return `${what} into ${folder}.`;
+}
+
+/**
+ * Upload to Library: files (or MakerWorld's zip of them) downloaded on MakerWorld in this
+ * browser go into the model's folder and become this model (a zip is unpacked there, keeping
+ * its folders: src/server/makerworld-zip.js).
+ */
+export async function uploadToModel(
+  url: string,
+  files: File[],
+  onProgress?: (progress: { label: string; received: number; total: number }) => void
+): Promise<UploadToModelResult> {
+  const info = await uploads.info();
+  // The server puts them in the model's folder in the Upload folder (the folder named here is not used).
+  const { folder: target } = await callAction<{ folder: string }>('makerworld-prepare-folder', { url, folder: '' });
+  const { added, skipped } = await uploadEach(
+    files,
+    (file) =>
+      uploadFile(file, target, {
+        chunkBytes: info.chunkBytes,
+        onProgress: (fraction) => onProgress?.({ label: file.name, received: fraction * file.size, total: file.size })
+      }),
+    (file) => file.name
+  );
+  const notAdded = skipped.length ? ` Not added: ${skipped.map((file) => file.reason).join('; ')}.` : '';
+  if (!added.length) return { ok: false, summary: `Uploading the files failed.${notAdded}`, mainFile: null };
+  const result = await callAction<{ folder: string; inLibrary: number; mainFile: string | null; unpacked?: number }>('makerworld-add-files', {
+    url,
+    folder: target,
+    files: added
+  });
+  return { ok: true, summary: `${uploadedLine(added, result.unpacked || 0, result.folder)}${notAdded}`, mainFile: result.mainFile };
 }

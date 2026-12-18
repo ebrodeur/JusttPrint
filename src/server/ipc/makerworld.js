@@ -8,11 +8,11 @@ const siteDetails = require('../site-details');
 
 /**
  * A model link's MakerWorld details (null for other sites); `refresh` fetches them again. `check`:
- * which of the site's files are in the model's folder (download-check.js), once some are downloaded.
+ * which of the site's files are in the model's folder (download-check.js); all missing before a download.
  */
 ipcMain.handle('get-site-details', async (event, url, refresh) => {
   const result = await siteDetails.getDetails(url, { refresh: !!refresh, event });
-  if (result && result.details && result.downloads && result.downloads.length) {
+  if (result && result.details && Array.isArray(result.downloads)) {
     result.check = require('../download-check').checkModel(result.details, result.downloads);
   }
   return result;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, FilePlus2 } from 'lucide-react';
-import { callAction, uploadFile, uploads } from '../api';
+import { Download, Upload } from 'lucide-react';
+import { callAction } from '../api';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Overlay';
 import { ProgressBar } from '../components/Panel';
@@ -9,7 +9,7 @@ import { exposeGlobal, onServerEvent } from '../page';
 import { formatBytes } from '../shell/Storage';
 import { navigate } from '../shell/routes';
 import { MakerWorldAccountNote } from './MakerWorldAccountNote';
-import { accountStatus, mainProfileChoice, uploadEach, type MakerWorldDetails, type ProfileDownload } from './makerworld';
+import { accountStatus, mainProfileChoice, uploadToModel, type MakerWorldDetails, type ProfileDownload } from './makerworld';
 import { mediaLine, notAddedLine } from '../media/media';
 import { ProfileChecklist } from './ProfileChecklist';
 
@@ -161,43 +161,19 @@ export function MakerWorldDownloadDialog() {
 
   /** Files downloaded on MakerWorld in the browser: into the model's folder, then one model with the online one. */
   async function addFiles(chosen: File[]) {
-    if (!details || !folder || !chosen.length) return;
+    if (!details || !chosen.length) return;
     setBusy(true);
     setSummary('');
     try {
-      const info = await uploads.info();
-      const { folder: target } = await callAction<{ folder: string }>('makerworld-prepare-folder', { url: details.url, folder });
-      const { added, skipped } = await uploadEach(
-        chosen,
-        (file) =>
-          uploadFile(file, target, {
-            chunkBytes: info.chunkBytes,
-            onProgress: (fraction) => setProgress({ label: file.name, received: fraction * file.size, total: file.size })
-          }),
-        (file) => file.name
-      );
-      const notAdded = skipped.length ? ` Not added: ${skipped.map((file) => file.reason).join('; ')}.` : '';
-      if (!added.length) {
-        setSummary(`Adding the files failed.${notAdded}`);
-        return;
-      }
-      const result = await callAction<{ folder: string; inLibrary: number; mainFile: string | null; unpacked?: number }>('makerworld-add-files', {
-        url: details.url,
-        folder: target,
-        files: added
-      });
-      // A zip (MakerWorld's download of all the files) is unpacked into the model's folder.
-      const zips = added.filter((name) => /\.zip$/i.test(name)).length;
-      const what = zips
-        ? `Unpacked ${result.unpacked || 0} ${result.unpacked === 1 ? 'file' : 'files'} from ${zips === 1 ? 'the zip' : `${zips} zips`}${added.length > zips ? ` and added ${added.length - zips} more` : ''}`
-        : `Added ${added.length === 1 ? added[0] : `${added.length} files`}`;
-      setSummary(`${what} into ${result.folder}.${notAdded}`);
+      const result = await uploadToModel(details.url, chosen, setProgress);
+      setSummary(result.summary);
+      if (!result.ok) return;
       setDone(true);
       setBlocked(false);
       await runSearch({ force: true, preserveScroll: true });
       if (result.mainFile) window.bundleHost?.openModel(result.mainFile);
     } catch (error) {
-      setSummary(`Adding the files failed: ${errorText(error)}`);
+      setSummary(`Uploading the files failed: ${errorText(error)}`);
     } finally {
       setBusy(false);
       setProgress(null);
@@ -217,7 +193,7 @@ export function MakerWorldDownloadDialog() {
     <Modal
       open={open}
       onClose={close}
-      title="Download from MakerWorld"
+      title="MakerWorld Downloads"
       className="jp-upload jp-mw-download"
       footer={
         <>
@@ -334,13 +310,19 @@ export function MakerWorldDownloadDialog() {
                 ? `MakerWorld only lets a browser download the ${details.files.length} separate ${details.files.length === 1 ? 'file' : 'files'}. `
                 : 'Downloaded it yourself? '}
             <a href={details.url} target="_blank" rel="noopener noreferrer">
-              Download on MakerWorld
+              Get them on MakerWorld
             </a>
-            , then add the files, or MakerWorld's zip of them, here: they go into the model's folder and become this model. A zip is unpacked there, keeping its
+            , then upload them here, or MakerWorld's zip of them: they go into the model's folder and become this model. A zip is unpacked there, keeping its
             folders.
           </p>
-          <Button icon={FilePlus2} id="jp-mw-add-files" disabled={busy || !folder || !!folderProblem} onClick={() => fileInput.current?.click()}>
-            Add Downloaded Files…
+          <Button
+            icon={Upload}
+            id="jp-mw-add-files"
+            title="Adds the files to this model"
+            disabled={busy || !folder || !!folderProblem}
+            onClick={() => fileInput.current?.click()}
+          >
+            Upload to Library…
           </Button>
           <input
             ref={fileInput}

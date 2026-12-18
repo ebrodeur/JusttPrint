@@ -32,23 +32,32 @@ function Translated({ text }: { text: string }) {
  * The model page's Description (under the gallery): what the model is. Its own (from a 3MF, or
  * written in Edit), else what its site says (English first, the original folded away).
  */
+/** Longer descriptions than this are cut to a few lines in the details sidebar, with More. */
+const CLAMP_OVER = 400;
+
 export function DescriptionSection({
   filePath,
   description,
   siteDescription,
-  siteDescriptionEnglish
+  siteDescriptionEnglish,
+  compact = false
 }: {
   filePath: string;
   description: string | null | undefined;
   siteDescription?: string | null;
   siteDescriptionEnglish?: string | null;
+  /** The details sidebar: a long description shows its first lines, with More. */
+  compact?: boolean;
 }) {
+  const [more, setMore] = useState(false);
   const own = String(description || '').trim();
   const fromSite = !own && (siteDescriptionEnglish || siteDescription);
   const siteText =
     siteDescriptionEnglish && siteDescription && siteDescriptionEnglish !== siteDescription
       ? `${siteDescriptionEnglish}${ORIGINAL_MARK}${siteDescription}`
       : String(siteDescriptionEnglish || siteDescription || '');
+  const long = compact && (own || siteText).length > CLAMP_OVER;
+  const clamped = long && !more;
   return (
     <section className="jp-card jp-model-page__notes jp-model-page__description" id="jp-model-description" aria-labelledby="jp-model-description-title">
       <div className="jp-model-page__panel-head">
@@ -56,18 +65,25 @@ export function DescriptionSection({
           Description
         </h2>
       </div>
-      {own ? (
-        <>
-          <Translated text={own} />
-          <NotesEnglish filePath={filePath} notes={own} />
-        </>
-      ) : fromSite ? (
-        <>
-          <Translated text={siteText} />
-          <p className="jp-meta">From the model's site.</p>
-        </>
-      ) : (
-        <p className="jp-meta">No description.</p>
+      <div className={clamped ? 'jp-clamp' : undefined}>
+        {own ? (
+          <>
+            <Translated text={own} />
+            <NotesEnglish filePath={filePath} notes={own} />
+          </>
+        ) : fromSite ? (
+          <>
+            <Translated text={siteText} />
+            <p className="jp-meta">From the model's site.</p>
+          </>
+        ) : (
+          <p className="jp-meta">No description.</p>
+        )}
+      </div>
+      {long && (
+        <button type="button" className="jp-link-button jp-clamp__toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+          {more ? 'Less' : 'More'}
+        </button>
       )}
     </section>
   );

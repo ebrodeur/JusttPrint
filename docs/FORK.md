@@ -2,7 +2,7 @@
 title: ebrodeur/JusttPrint fork
 description: How this friendly fork of ngolston/JusttPrint is laid out, kept in sync, built for the server, and how changes go back upstream.
 project: JusttPrint (fork)
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 ---
 
 # ebrodeur/JusttPrint: fork guide
@@ -23,7 +23,7 @@ Anything generally useful still goes back upstream as a pull request.
 |---|---|
 | `main` | An exact copy of `upstream/main`. Never commit to it directly. |
 | `deploy` | What runs on the server: `main` plus the fork-only files and merged features. Every push builds the image. |
-| `feat/<name>` | One feature per branch, cut from `main` so it can be offered upstream unchanged. |
+| `feat/<name>` | One feature per branch, cut from `deploy` (since 2026-12-18, see "Upstream: pause, then catch up"). The features cut from `main` before that can still be offered upstream as they are. |
 
 Fork-only files on `deploy`, all new files, so they don't conflict with upstream merges:
 
@@ -56,7 +56,17 @@ The server pulls `:deploy`. The GHCR package is **public**, so the server needs 
 
 The upstream Docker Hub image (`ace2123/justtprint`) is the maintainer's. Never push to it from here.
 
+## Upstream: pause, then catch up (decided 2026-12-18)
+
+Eric chose to develop the fork freely, including larger redesigns of upstream screens (the model page and details sidebar first), instead of keeping every change small for regular upstream merges.
+
+- **Upstream updates are not merged as they come.** The weekly `upstream-watch` issue still says what upstream released; it needs no action.
+- **Catching up is a choice per release:** when an upstream release is worth having (for example a fix after MakerWorld, Printables or Thingiverse change their sites), merge it as below and resolve the conflicts in the screens the fork changed. When only one fix is needed, cherry-pick that commit onto `deploy` instead.
+- **Each catch-up gets harder the longer it waits**, so check the upstream issue's release notes now and then.
+- **New features branch from `deploy`**, so they can build on each other. Upstream PRs are optional; the `feat/` branches cut from `main` before this decision (folder-name-format, storage-folders, download-all-files, scan-size-limit, main-file-choice, download-check, makerworld-zip-add) can still be offered as they are.
+
 ## Bringing in upstream updates
+
 
 `upstream-watch.yml` runs every Monday at 13:00 UTC. You can also run it from the Actions tab. If upstream `main` is ahead, it opens one issue labelled `upstream-sync` and won't open another while that issue is open.
 
@@ -79,7 +89,7 @@ Then close the `upstream-sync` issue, and update the container on the server. Be
 
 **Upstream has GitHub Issues and Discussions turned off.** Pull requests are the only channel. The policy:
 
-1. **Generally useful changes** go on `feat/<name>`, cut from `main` (not `deploy`), and stay small and self-contained.
+1. **Generally useful changes** meant for upstream go on `feat/<name>`, cut from `main` (not `deploy`), and stay small and self-contained. Since 2026-12-18 this is optional (see "Upstream: pause, then catch up").
    - Follow upstream's `CLAUDE.md`: README and CHANGELOG notes, and run `npm test`, `npm run test:e2e` and `npm run test:docker`.
    - Don't bump the version. The maintainer does that when shipping.
 2. **Large features:** open a **small draft PR first**, whose description explains the idea and asks whether the maintainer wants it, before doing all the work.
@@ -161,6 +171,7 @@ Eric decided to have downloads land correctly named from the first import, and h
 | `feat/main-file-choice` | Upstream candidate (draft PR) | Backlog item 8. Without a 3MF, an import's main file is an STL, OBJ, PLY or AMF rather than a STEP or SCAD source that sorts first; **Download to Library…** with several MakerWorld profiles has **Shown as the model**. Added 2026-12-17. |
 | `feat/download-check` | Upstream candidate (draft PR) | Backlog item 1. A downloaded model's site section counts the site's files that are in the library (downloaded, or same name and size in its folder; G-code and SLA only when downloaded). **Settings → Library → Check Downloads** checks every downloaded model, with **Download Missing** and **Ask the Sites Again**. Added 2026-12-17. |
 | `feat/makerworld-zip-add` | Upstream candidate (draft PR) | Backlog item 2. **Add Downloaded Files…** for MakerWorld unpacks MakerWorld's zip into the model's folder, keeping its folders, and records the files it lists (`mwfile:` in `site_files`). Also fixes later downloads landing in `document/`. Added 2026-12-17. |
+| `feat/sidebar-redesign` | Fork-only (cut from `deploy`) | One **Files** list on the details sidebar and the model page: folding groups (print profiles, each folder inside the model's folder, files not downloaded yet), Find, and the site's buttons renamed and moved there (**Download Print Profiles…**, **Get Files on MakerWorld**, **Upload to Library…**, **Download Files…**). The site section's details, profile list and video fold; long descriptions show their first lines with More. Added 2026-12-18. |
 | `feat/library-roles` | **Fork-only** | `JUSTTPRINT_ORIGINALS_DIR` becomes the Upload folder, and Organize Uploads refuses to touch it. `JUSTTPRINT_MODIFIED_DIR` is added to STL Home and is Organize's destination. |
 
 Eric's choices:

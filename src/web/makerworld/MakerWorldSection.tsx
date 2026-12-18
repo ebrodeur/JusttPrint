@@ -1,28 +1,22 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronDown, Download, ExternalLink, Play, RefreshCw } from 'lucide-react';
+import { ChevronDown, ExternalLink, Play, RefreshCw } from 'lucide-react';
 import { Button, IconButton } from '../components/Button';
 import { Menu } from '../components/Menu';
-import { formatBytes } from '../shell/Storage';
 import { useCan } from '../session';
+import { Fold } from '../components/Fold';
 import { loadSlicers, offerSlicerSettings, sendToSlicer, type Slicer } from '../slicer';
-import { useCurrentUser } from '../session';
-import { openSetting } from '../links/SiteSetup';
 import { onServerEvent } from '../page';
 import {
   SITE_DETAILS_CHANGED,
   SITE_LABELS,
-  checkLine,
   formatDay,
   formatDuration,
   formatGrams,
-  gcodeSummary,
   getSiteDetails,
   linkParts,
   shownProfiles,
   siteModelUrl,
-  type DownloadCheck,
   type MakerWorldDetails,
-  type MakerWorldFile,
   type MakerWorldProfile,
   type PrintSettings,
   type ProfileDownload,
@@ -118,11 +112,11 @@ function PrintSettingsPart({ settings }: { settings: PrintSettings }) {
   );
 }
 
-function ModelPart({ details }: { details: MakerWorldDetails }) {
+function ModelPart({ details, heading = true }: { details: MakerWorldDetails; heading?: boolean }) {
   const canAdd = useCan('editor');
   return (
     <>
-      <h4 className="jp-mw__heading">The model</h4>
+      {heading && <h4 className="jp-mw__heading">The model</h4>}
       {!!details.edited?.length && <p className="jp-meta jp-mw__note">Some of these details are your own changes (Edit); Refresh keeps them.</p>}
       <div className="jp-props">
         <Prop label="Title">{details.title || '—'}</Prop>
@@ -304,10 +298,7 @@ function ProfileFiles({ details, downloads, currentPath }: { details: MakerWorld
     .filter((row) => row.file);
   if (!rows.length) return null;
   return (
-    <>
-      <h5 className="jp-mw__label">
-        Downloaded profiles ({rows.length} of {details.profiles.length})
-      </h5>
+    <Fold id="site-downloaded-profiles" title="Downloaded profiles" count={`${rows.length} of ${details.profiles.length}`} open={rows.length <= 3}>
       <ul className="jp-mw__files" id="jp-mw-profile-files">
         {rows.map(({ profile, index, file }) => (
           <li key={profile.id} className={file!.filePath === currentPath ? 'is-current' : undefined}>
@@ -321,7 +312,7 @@ function ProfileFiles({ details, downloads, currentPath }: { details: MakerWorld
           </li>
         ))}
       </ul>
-    </>
+    </Fold>
   );
 }
 
@@ -437,163 +428,6 @@ function ProfilePart({
   );
 }
 
-/** Printables and Thingiverse: the files, which ones are downloaded, and Download to Library. */
-function SiteFilesPart({ details, downloads, check }: { details: MakerWorldDetails; downloads: ProfileDownload[]; check?: DownloadCheck | null }) {
-  const canDownload = useCan('editor');
-  const isAdmin = useCurrentUser()?.role === 'admin';
-  const have = new Set(downloads.map((d) => d.profileId.replace(/^file:/, '')));
-  // Downloaded, or added by hand (the same name and size in the model's folder).
-  const missing = new Set((check?.files.missing || []).map((f) => f.id));
-  const inLibrary = (file: MakerWorldFile) =>
-    !!file.id && (have.has(file.id) || (!!check && !missing.has(file.id) && file.type !== 'gcode' && file.type !== 'sla'));
-  const label = SITE_LABELS[details.site];
-  return (
-    <>
-      <h4 className="jp-mw__heading">Files</h4>
-      {check && (
-        <p className={`jp-meta jp-mw__note${check.files.have < check.files.total ? ' is-incomplete' : ''}`} id="jp-mw-files-check">
-          {checkLine(check)}
-        </p>
-      )}
-      {details.files.length ? (
-        <table className="jp-mw__table" id="jp-mw-files">
-          <thead>
-            <tr>
-              <th scope="col">File</th>
-              <th scope="col" className="is-number">
-                Size
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {details.files.map((file) => (
-              <tr key={file.id || file.name}>
-                <td className="jp-mw__file" title={file.name}>
-                  {file.name}
-                  {inLibrary(file) && <span className="jp-mw-profiles__tag">downloaded</span>}
-                  {file.type === 'gcode' && <span className="jp-mw-profiles__tag">G-code</span>}
-                  {file.print && gcodeSummary(file.print) && <span className="jp-meta">{gcodeSummary(file.print)}</span>}
-                </td>
-                <td className="is-number">{file.size ? formatBytes(file.size) : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : details.filesNeedToken ? (
-        <p className="jp-meta">Thingiverse lists the files only with an API token.</p>
-      ) : (
-        <p className="jp-meta">{label} lists no files.</p>
-      )}
-
-      <h5 className="jp-mw__label">File downloads</h5>
-      {!canDownload ? (
-        <p className="jp-meta">An editor or admin downloads the files.</p>
-      ) : details.filesNeedToken ? (
-        <>
-          <p className="jp-meta jp-mw__note">
-            To download Thingiverse files, JusttPrint needs a Thingiverse API token (Settings → Integrations → Thingiverse).
-          </p>
-          {isAdmin ? (
-            <Button size="sm" onClick={() => openSetting('thingiverse')}>
-              Open Thingiverse Settings
-            </Button>
-          ) : (
-            <p className="jp-meta">Ask an admin to add it.</p>
-          )}
-        </>
-      ) : (
-        <>
-          <Button icon={Download} id="jp-site-download" disabled={!details.files.length} onClick={() => window.openSiteFilesDownload?.(details, downloads)}>
-            Download to Library…
-          </Button>
-          <p className="jp-meta jp-mw__note">Saves the files you tick into the model's folder in the library; model files are ticked to start.</p>
-        </>
-      )}
-    </>
-  );
-}
-
-function FilesPart({
-  details,
-  profileId,
-  downloads,
-  check
-}: {
-  details: MakerWorldDetails;
-  profileId: string;
-  downloads: ProfileDownload[];
-  check?: DownloadCheck | null;
-}) {
-  const canDownload = useCan('editor');
-  const english = details.files.some((file) => file.english);
-  const translation = details.translation;
-  // The model files in the model's folder: added with Add Downloaded Files, or by hand.
-  const missing = new Set((check?.files.missing || []).map((f) => `${f.folder || ''}${f.name}`));
-  return (
-    <>
-      <h4 className="jp-mw__heading">Files</h4>
-      {check && details.files.length > 0 && (
-        <p className={`jp-meta jp-mw__note${check.files.have < check.files.total ? ' is-incomplete' : ''}`} id="jp-mw-files-check">
-          {checkLine(check, 'model files')}
-        </p>
-      )}
-      {details.files.length ? (
-        <table className="jp-mw__table" id="jp-mw-files">
-          <thead>
-            <tr>
-              <th scope="col">File</th>
-              {english && <th scope="col">English</th>}
-              <th scope="col" className="is-number">
-                Size
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {details.files.map((file) => (
-              <tr key={`${file.folder || ''}${file.name}`}>
-                <td className="jp-mw__file" title={`${file.folder || ''}${file.name}`}>
-                  {file.folder && <span className="jp-meta">{file.folder}</span>}
-                  {file.name}
-                  {check && !missing.has(`${file.folder || ''}${file.name}`) && <span className="jp-mw-profiles__tag">downloaded</span>}
-                </td>
-                {english && <td className="jp-mw__file">{file.english || '—'}</td>}
-                <td className="is-number">{file.size ? formatBytes(file.size) : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="jp-meta">MakerWorld lists no model files.</p>
-      )}
-      {translation?.error && <p className="jp-meta jp-mw__note">English names could not be made: {translation.error}</p>}
-
-      <h5 className="jp-mw__label">File downloads</h5>
-      {canDownload ? (
-        <>
-          <Button icon={Download} id="jp-mw-download" onClick={() => window.openMakerWorldDownload?.(details, { profileId, downloads })}>
-            Download to Library…
-          </Button>
-          <p className="jp-meta jp-mw__note">
-            Saves the print profiles as 3MF files (their parts, ready for the slicer); needs a MakerWorld sign-in, asked for before the first download.
-            {details.files.length > 0 && (
-              <>
-                {' '}
-                MakerWorld only lets a browser download the separate files:{' '}
-                <a href={details.url} target="_blank" rel="noopener noreferrer">
-                  open it on MakerWorld
-                </a>
-                , then add them under Download to Library….
-              </>
-            )}
-          </p>
-        </>
-      ) : (
-        <p className="jp-meta">An editor or admin downloads the files.</p>
-      )}
-    </>
-  );
-}
-
 /**
  * The site section of the details panel, for models whose link or source is a MakerWorld,
  * Printables or Thingiverse model: the model, its print profiles (MakerWorld) or print settings
@@ -602,7 +436,7 @@ function FilesPart({
 /**
  * A model's details on MakerWorld, Printables or Thingiverse. `page`: the model page's shorter
  * version (rating, remixes, the print profile's job, plates and filament, print settings), without
- * the site's name; the details panel shows everything (and Download to Library).
+ * the site's name; the details panel shows the rest, folded (the files and downloads are in the Files list, pages/ModelFiles.tsx).
  */
 export function MakerWorldSection({ model, page = false }: { model: { filePath?: string | null; source?: unknown } | null; page?: boolean }) {
   const found = siteModelUrl(model);
@@ -702,7 +536,9 @@ export function MakerWorldSection({ model, page = false }: { model: { filePath?:
       )}
       {details && !page && (
         <>
-          <ModelPart details={details} />
+          <Fold id="site-model" title={`The model on ${label}`}>
+            <ModelPart details={details} heading={false} />
+          </Fold>
           {details.site === 'makerworld' && (
             <ProfilePart
               details={details}
@@ -713,13 +549,14 @@ export function MakerWorldSection({ model, page = false }: { model: { filePath?:
             />
           )}
           {details.printSettings && <PrintSettingsPart settings={details.printSettings} />}
-          {details.site === 'makerworld' ? (
-            <FilesPart details={details} profileId={profileId} downloads={result?.downloads || []} check={result?.check} />
-          ) : (
-            <SiteFilesPart details={details} downloads={result?.downloads || []} check={result?.check} />
+          {details.videos.length > 0 && (
+            <Fold id="site-video" title="Video" count={details.videos.length}>
+              {details.videos.map((id) => (
+                <Video key={id} id={id} />
+              ))}
+            </Fold>
           )}
-          <h4 className="jp-mw__heading">Video</h4>
-          {details.videos.length ? details.videos.map((id) => <Video key={id} id={id} />) : <p className="jp-meta">No video.</p>}
+          <p className="jp-meta jp-mw__note">The files and the downloads are under Files.</p>
         </>
       )}
     </section>

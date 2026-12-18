@@ -989,3 +989,121 @@ dialog.assembly-dialog {
   margin: 0;
   font-weight: 600;
 }
+
+/* Folds (components/Fold.tsx): a section that folds to its title and a count. */
+.jp-fold {
+  border-top: 1px solid var(--jp-border);
+}
+.jp-fold__head {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+  width: 100%;
+  padding: var(--jp-space-2) 0;
+  border: 0;
+  background: none;
+  color: var(--jp-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-fold__head:hover .jp-fold__title {
+  color: var(--jp-accent-text);
+}
+.jp-fold__chevron {
+  flex: none;
+  color: var(--jp-text-3);
+  transition: transform 0.15s ease;
+}
+.jp-fold.is-open .jp-fold__chevron {
+  transform: rotate(90deg);
+}
+.jp-fold__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jp-fold__count {
+  flex: none;
+  color: var(--jp-text-3);
+  font-size: var(--jp-text-meta);
+  font-weight: 400;
+}
+.jp-fold__body {
+  padding-bottom: var(--jp-space-2);
+}
+
+/* The model's Files (pages/ModelFiles.tsx) */
+.jp-model-files__site {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-2);
+  margin-bottom: var(--jp-space-3);
+}
+.jp-model-files__site p {
+  margin: 0;
+}
+.jp-model-files__status.is-incomplete {
+  color: var(--jp-warning-text);
+}
+.jp-model-files__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-2);
+}
+.jp-model-files__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+}
+.jp-model-files__filter {
+  width: 100%;
+  margin-bottom: var(--jp-space-2);
+}
+.jp-model-files__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jp-model-files__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--jp-space-2);
+  min-width: 0;
+}
+.jp-model-files__row > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jp-model-files__row > .jp-meta {
+  flex: none;
+}
+.jp-model-files__row.is-missing > :first-child {
+  color: var(--jp-text-3);
+}
+.jp-model-page__file-rows .jp-model-files__row.is-missing {
+  padding: var(--jp-space-2) 0;
+  border-top: 1px solid var(--jp-border);
+}
+
+/* A long description in the details sidebar: its first lines, with More. */
+.jp-clamp {
+  max-height: 9em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.jp-clamp__toggle {
+  margin-top: var(--jp-space-1);
+}
