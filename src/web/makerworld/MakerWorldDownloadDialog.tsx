@@ -175,12 +175,17 @@ export function MakerWorldDownloadDialog() {
         setSummary(`Adding the files failed.${notAdded}`);
         return;
       }
-      const result = await callAction<{ folder: string; inLibrary: number; mainFile: string | null }>('makerworld-add-files', {
+      const result = await callAction<{ folder: string; inLibrary: number; mainFile: string | null; unpacked?: number }>('makerworld-add-files', {
         url: details.url,
         folder: target,
         files: added
       });
-      setSummary(`Added ${added.length === 1 ? added[0] : `${added.length} files`} into ${result.folder}.${notAdded}`);
+      // A zip (MakerWorld's download of all the files) is unpacked into the model's folder.
+      const zips = added.filter((name) => /\.zip$/i.test(name)).length;
+      const what = zips
+        ? `Unpacked ${result.unpacked || 0} ${result.unpacked === 1 ? 'file' : 'files'} from ${zips === 1 ? 'the zip' : `${zips} zips`}${added.length > zips ? ` and added ${added.length - zips} more` : ''}`
+        : `Added ${added.length === 1 ? added[0] : `${added.length} files`}`;
+      setSummary(`${what} into ${result.folder}.${notAdded}`);
       setDone(true);
       setBlocked(false);
       await runSearch({ force: true, preserveScroll: true });
@@ -301,7 +306,8 @@ export function MakerWorldDownloadDialog() {
             <a href={details.url} target="_blank" rel="noopener noreferrer">
               Download on MakerWorld
             </a>
-            , then add the files here: they go into the model's folder and become this model.
+            , then add the files, or MakerWorld's zip of them, here: they go into the model's folder and become this model. A zip is unpacked there, keeping its
+            folders.
           </p>
           <Button icon={FilePlus2} id="jp-mw-add-files" disabled={busy || !folder || !!folderProblem} onClick={() => fileInput.current?.click()}>
             Add Downloaded Files…

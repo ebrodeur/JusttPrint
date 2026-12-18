@@ -2,6 +2,14 @@
 
 All notable changes contributed via pull request are documented in this file.
 
+## [Unreleased]
+
+**Changes:**
+- **Add MakerWorld's zip as it is.** MakerWorld lets only a browser download a model's separate files, usually as one zip. **Add Downloaded Files…** in **Download from MakerWorld** now unpacks that zip into the model's folder, keeping MakerWorld's folders (so two files named *Drawer.stl* for different printers no longer clash), and removes the zip. Before, the zip was added as one archive. The files MakerWorld lists are remembered as downloaded.
+
+**Fixes:**
+- **Later downloads go into the model's folder.** A model whose first download put a file in its `document/` folder (a Printables PDF) could have its next files saved in `document/` too.
+
 ## [10.22.0] - 2026-11-30
 
 Faster starts and backups on large libraries, bigger collections from Add Links, and quicker collection pages. Fixes and speed-ups sent in by a JusttPrint user, Lupolima (pull requests #12, #14, #15, #17 and #18). Thank you!

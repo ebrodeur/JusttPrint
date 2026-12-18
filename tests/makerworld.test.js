@@ -465,6 +465,28 @@ async function main() {
   assert.strictEqual(database.db.prepare('SELECT notes FROM models WHERE filePath = ?').get(path.join(prepared.folder, 'legs.stl')).notes, 'from the browser');
   await assert.rejects(siteDetails.prepareManualFolder({ url: URL_, folder: '/etc' }), /outside|cannot|library/i);
 
+  // MakerWorld's zip of the model files: unpacked into the model's folder with its folders, then
+  // removed; a file MakerWorld lists is kept as downloaded (makerworld-zip.js).
+  fs.writeFileSync(
+    path.join(prepared.folder, 'Gundam files.zip'),
+    zipSync({ 'Gundam/extras/武器.stl': new Uint8Array(1426000), 'Gundam/readme.txt': strToU8('hi'), '../escape.stl': strToU8('x') })
+  );
+  const zipped = await siteDetails.finishManualFolder({ url: URL_, folder: prepared.folder, files: ['Gundam files.zip'] });
+  assert.strictEqual(zipped.unpacked, 2, 'two files unpacked; one that would leave the folder is skipped');
+  assert.ok(!fs.existsSync(path.join(prepared.folder, 'Gundam files.zip')), 'the zip is removed');
+  assert.ok(!fs.existsSync(path.join(path.dirname(prepared.folder), 'escape.stl')));
+  assert.ok(fs.existsSync(path.join(prepared.folder, 'extras', '武器.stl')), "MakerWorld's folder, without the zip's own top folder");
+  assert.strictEqual(
+    database.db.prepare("SELECT profile_id FROM site_files WHERE profile_id LIKE 'mwfile:%'").get().profile_id,
+    'mwfile:extras/武器.stl',
+    "matched to MakerWorld's file list"
+  );
+  assert.strictEqual(
+    siteDetails.earlierFolder('makerworld:3006565', require('../src/server/path-context').networkPathContext()),
+    prepared.folder,
+    "the model's folder, not a folder from the zip"
+  );
+
   // Files added by hand are not download records: a second batch still finds the model's folder
   // through the files whose source is this model, instead of making "Name (2)".
   forget();
