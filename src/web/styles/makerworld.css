@@ -52,6 +52,9 @@
   margin: var(--jp-space-1) 0 0;
   color: var(--jp-text-3);
 }
+.jp-mw__note.is-incomplete {
+  color: var(--jp-warning-text);
+}
 .jp-mw__text {
   margin: 0 0 var(--jp-space-2);
   color: var(--jp-text);
@@ -512,4 +515,54 @@
 .jp-mw__designer-more {
   margin-left: var(--jp-space-2);
   font-size: var(--jp-text-meta);
+}
+
+/* Check Downloads (links/DownloadCheckDialog.tsx) */
+.jp-download-check__summary {
+  margin: var(--jp-space-3) 0 var(--jp-space-2);
+  color: var(--jp-text);
+  font-weight: 600;
+}
+.jp-download-check__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-2);
+  max-height: 55vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.jp-download-check__model {
+  padding: var(--jp-space-2) var(--jp-space-3);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+}
+.jp-download-check__model p {
+  margin: 2px 0 0;
+}
+.jp-download-check__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--jp-space-2);
+}
+.jp-download-check__title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--jp-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-download-check__title:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.jp-download-check__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-3);
+  margin-top: var(--jp-space-2);
 }

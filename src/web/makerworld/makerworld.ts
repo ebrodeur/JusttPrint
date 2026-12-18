@@ -123,12 +123,46 @@ export interface ProfileDownload {
   fileName: string;
 }
 
+/** A file the site lists that is not in the model's folder (download-check.js). */
+export interface MissingFile {
+  id: string | null;
+  name: string;
+  folder: string | null;
+  size: number | null;
+}
+
+/** Which of the site's files are in the model's folder (src/server/download-check.js). */
+export interface DownloadCheck {
+  folders: string[];
+  /** G-code and SLA files not downloaded are left out of `total`, counted in `printerSkipped`. */
+  files: { total: number; have: number; missing: MissingFile[]; printerSkipped: number };
+  /** MakerWorld: the print profiles. */
+  profiles?: { total: number; have: number; missing: { id: string; name: string }[] };
+}
+
 export interface SiteDetailsResult {
   details: MakerWorldDetails | null;
   fetchedAt: string | null;
   stale: boolean;
   error: string | null;
   downloads?: ProfileDownload[];
+  /** Once something is downloaded: which of the site's files are in the model's folder. */
+  check?: DownloadCheck | null;
+}
+
+/** Names for a list of missing files: the first few, then "and N more". */
+export function missingNames(files: { name: string; folder?: string | null }[], shown = 5): string {
+  const names = files.slice(0, shown).map((file) => `${file.folder || ''}${file.name}`);
+  return files.length > shown ? `${names.join(', ')} and ${files.length - shown} more` : names.join(', ');
+}
+
+/** One line for a model's check: "All 35 files are in the library." or "33 of 35 files are in the library. Not downloaded: …". */
+export function checkLine(check: DownloadCheck, what = 'files'): string {
+  const { total, have, missing, printerSkipped } = check.files;
+  const sliced = printerSkipped ? ` ${printerSkipped} G-code or SLA ${printerSkipped === 1 ? 'file is' : 'files are'} not counted.` : '';
+  if (!total) return `The site lists no ${what}.${sliced}`;
+  if (have === total) return `${total === 1 ? `The ${what.replace(/s$/, '')} is` : `All ${total} ${what} are`} in the library.${sliced}`;
+  return `${have} of ${total} ${what} are in the library. Not downloaded: ${missingNames(missing)}.${sliced}`;
 }
 
 export interface AccountStatus {

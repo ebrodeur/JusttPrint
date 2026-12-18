@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkLine,
   formatDuration,
   formatGrams,
   gcodeSummary,
   linkParts,
   mainProfileChoice,
   makerWorldUrl,
+  missingNames,
   shownProfiles,
   siteModelUrl,
   uploadEach,
@@ -27,6 +29,21 @@ describe('MakerWorld in the details panel', () => {
     expect(pick(['old'], 'default')).toEqual([[], 'old']);
     // An earlier download keeps its main file.
     expect(pick(['v4', 'old'], 'v4', [{ profileId: 'default', filePath: '/l/a.3mf', fileName: 'a.3mf' }])).toEqual([[], 'v4']);
+  });
+
+  it('says how many of the files the site lists are in the library', () => {
+    const files = (have: number, total: number, missing: string[] = [], printerSkipped = 0) => ({
+      folders: ['/lib/Stand'],
+      files: { total, have, printerSkipped, missing: missing.map((name) => ({ id: null, name, folder: null, size: null })) }
+    });
+    expect(checkLine(files(35, 35))).toBe('All 35 files are in the library.');
+    expect(checkLine(files(1, 1))).toBe('The file is in the library.');
+    expect(checkLine(files(33, 35, ['a.pdf', 'b.stl'], 1))).toBe(
+      '33 of 35 files are in the library. Not downloaded: a.pdf, b.stl. 1 G-code or SLA file is not counted.'
+    );
+    expect(checkLine(files(0, 86, ['x.stl']), 'model files')).toBe('0 of 86 model files are in the library. Not downloaded: x.stl.');
+    expect(checkLine(files(0, 0))).toBe('The site lists no files.');
+    expect(missingNames(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => ({ name, folder: 'X/' })))).toBe('X/a, X/b, X/c, X/d, X/e and 2 more');
   });
 
   it('offers only the downloaded print profiles once there are some', () => {
