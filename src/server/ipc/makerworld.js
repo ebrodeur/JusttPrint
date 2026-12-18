@@ -6,8 +6,30 @@ const { ipcMain } = require('../runtime');
 const account = require('../makerworld-account');
 const siteDetails = require('../site-details');
 
-/** A model link's MakerWorld details (null for other sites); `refresh` fetches them again. */
-ipcMain.handle('get-site-details', async (event, url, refresh) => siteDetails.getDetails(url, { refresh: !!refresh, event }));
+/**
+ * A model link's MakerWorld details (null for other sites); `refresh` fetches them again. `check`:
+ * which of the site's files are in the model's folder (download-check.js), once some are downloaded.
+ */
+ipcMain.handle('get-site-details', async (event, url, refresh) => {
+  const result = await siteDetails.getDetails(url, { refresh: !!refresh, event });
+  if (result && result.details && result.downloads && result.downloads.length) {
+    result.check = require('../download-check').checkModel(result.details, result.downloads);
+  }
+  return result;
+});
+
+/**
+ * Check Downloads: the models downloaded from MakerWorld, Printables and Thingiverse that miss
+ * files the site lists. `refresh` asks the sites for their lists again (slower).
+ */
+ipcMain.handle('check-site-downloads', async (event, options) =>
+  require('../activity').track('download', 'Checking downloads', { unit: 'models' }, (progressed) =>
+    require('../download-check').checkLibrary({
+      refresh: !!(options && options.refresh),
+      onProgress: (done, total, title) => progressed({ done, total, detail: title || null })
+    })
+  )
+);
 
 /** Keep changes to a model's site details (the Edit dialog); null forgets them. Answers the details as get-site-details does. */
 ipcMain.handle('save-site-edits', async (event, url, changes) => {

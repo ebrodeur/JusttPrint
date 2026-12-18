@@ -72,6 +72,7 @@ import { LinkImportDialog } from './links/LinkImportDialog';
 import { ThingiverseSettingsDialog } from './links/ThingiverseSettingsDialog';
 import { SiteFilesDownloadDialog } from './links/SiteFilesDownloadDialog';
 import { MakerWorldDownloadDialog } from './makerworld/MakerWorldDownloadDialog';
+import { DownloadCheckDialog } from './links/DownloadCheckDialog';
 import { MakerWorldSettingsDialog } from './makerworld/MakerWorldSettingsDialog';
 import { EditModelDialog } from './details/EditModelDialog';
 import { PhotoSearchDialog } from './search/PhotoSearchDialog';
@@ -105,6 +106,7 @@ function Screens() {
       <UploadDropZone />
       <LinkImportDialog />
       <MakerWorldDownloadDialog />
+      <DownloadCheckDialog />
       <MakerWorldSignInDialog />
       <MakerWorldSettingsDialog />
       <EditModelDialog />

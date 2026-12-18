@@ -7,6 +7,7 @@
  */
 import {
   Archive,
+  FileCheck2,
   BarChart3,
   BookOpen,
   BellRing,
@@ -240,6 +241,14 @@ export const SETTINGS: SettingsGroup[] = [
         icon: FileCog,
         run: menu('Metadata Manager'),
         replaces: ['Metadata Manager'],
+        role: 'editor'
+      },
+      {
+        id: 'download-check',
+        label: 'Check Downloads',
+        description: 'Find models from MakerWorld, Printables and Thingiverse missing files their site lists.',
+        icon: FileCheck2,
+        run: open('openDownloadCheck'),
         role: 'editor'
       },
       {

@@ -2,6 +2,12 @@
 
 All notable changes contributed via pull request are documented in this file.
 
+## [Unreleased]
+
+**Changes:**
+- **Check that every file arrived.** A downloaded model's MakerWorld, Printables or Thingiverse section now says how many of the files the site lists are in the library, and which are not: for example *33 of 35 files are in the library. Not downloaded: guide.pdf, feet.stl*. Files you copied into the model's folder yourself count when the name and size match. G-code and SLA files count only when downloaded.
+- **Check Downloads** (**Settings → Library**) does this for every downloaded model and lists the ones missing files, with **Download Missing**. **Ask the Sites Again** gets the sites' file lists again, to find files a designer added after you downloaded.
+
 ## [10.22.0] - 2026-11-30
 
 Faster starts and backups on large libraries, bigger collections from Add Links, and quicker collection pages. Fixes and speed-ups sent in by a JusttPrint user, Lupolima (pull requests #12, #14, #15, #17 and #18). Thank you!

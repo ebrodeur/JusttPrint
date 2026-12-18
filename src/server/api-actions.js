@@ -84,6 +84,7 @@ const ACTIONS = {
   'import-model-link': ['string', 'object?'],
   'list-site-files': ['string'],
   'site-download-files': ['object'],
+  'check-site-downloads': ['object?'],
   'thingiverse-token-status': [],
   'set-thingiverse-token': ['string'],
 
@@ -576,6 +577,7 @@ const EDITOR_ACTIONS = new Set([
   'import-model-link',
   'list-site-files',
   'site-download-files',
+  'check-site-downloads',
   'thingiverse-token-status',
   'makerworld-account-status',
   'makerworld-sign-in',

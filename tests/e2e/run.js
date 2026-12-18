@@ -3627,6 +3627,30 @@ async function browserChecks(base, wsUrl, session) {
       ),
       page.url()
     );
+    // Check Downloads (src/web/links/DownloadCheckDialog.tsx): Settings → Library; a library with no site downloads says so.
+    const libraryCheck = (await invoke(base, session, 'check-site-downloads', [{ refresh: false }])).result;
+    await page.evaluate(() => {
+      window.location.hash = '#/settings/library';
+    });
+    await page.click('.jp-settings-row:has-text("Check Downloads")', { timeout: 10000 }).catch(() => {});
+    const checkShown = await page.waitForSelector('#jp-download-check-summary:has-text("No models downloaded")', { timeout: 10000 }).then(
+      () => true,
+      () => false
+    );
+    await page.click('.jp-download-check .jp-overlay__footer button:has-text("Close")', { timeout: 5000 }).catch(() => {});
+    const checkClosed = await page.waitForSelector('#jp-download-check-summary', { state: 'hidden', timeout: 5000 }).then(
+      () => true,
+      () => false
+    );
+    await page.evaluate(() => {
+      window.location.hash = '#/help';
+    });
+    await page.waitForSelector('#settings-tab-help[aria-selected="true"]', { timeout: 10000 }).catch(() => {});
+    check(
+      'Check Downloads opens from Settings → Library and checks the downloaded models',
+      checkShown && checkClosed && !!libraryCheck && libraryCheck.checked === 0 && Array.isArray(libraryCheck.models),
+      JSON.stringify({ checkShown, checkClosed, libraryCheck })
+    );
     // What's New (src/web/startup/WhatsNew.tsx): from Settings → Help, and once after an update.
     await page.click('#settings-help .jp-settings-row:has-text("What\'s New")');
     const helpWhatsNew = await page.waitForSelector('#whats-new-dialog[open] .jp-whats-new__body', { timeout: 10000 }).then(
