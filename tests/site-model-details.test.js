@@ -56,7 +56,7 @@ assert.deepStrictEqual(d.tags, [
   { name: 'desk', english: null },
   { name: 'stand', english: null }
 ]);
-assert.strictEqual(d.description, 'Folding laptop stand.\nVideo: watch (https://youtu.be/abcdefghijk)', 'no HTML or script text');
+assert.strictEqual(d.description, 'Folding laptop stand.\n\nVideo: [watch](https://youtu.be/abcdefghijk)', 'kept as Markdown: no HTML or script text');
 assert.deepStrictEqual(d.videos, ['abcdefghijk']);
 assert.deepStrictEqual(d.printSettings, {
   seconds: 9000,

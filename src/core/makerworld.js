@@ -7,6 +7,7 @@
  */
 
 const { licenseName } = require('./link-import');
+const { htmlToMarkdown } = require('./html-markdown');
 
 const clean = (value, max = 500) => {
   const text = String(value ?? '')
@@ -150,8 +151,8 @@ function makerWorldDetails(body, url) {
     tags: tags.map((name, i) => ({ name, english: tagsEnglish[i] && tagsEnglish[i] !== name ? tagsEnglish[i] : null })),
     created: clean(body.createTime, 40),
     updated: clean(body.updateTime, 40),
-    description: htmlToText(body.summary) || null,
-    descriptionEnglish: htmlToText(body.summaryTranslated) || null,
+    description: htmlToMarkdown(body.summary) || null,
+    descriptionEnglish: htmlToMarkdown(body.summaryTranslated) || null,
     videos: youtubeIds(`${body.summary || ''} ${JSON.stringify(extension.design_video || '')}`),
     profiles,
     files: filesOf(extension.model_files),

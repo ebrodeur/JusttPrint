@@ -1143,7 +1143,15 @@ body.jp-shell-on .file-grid .file-item-list .thumbnail-container {
   outline-offset: 2px;
 }
 
-/* Open (the model's page) next to Favorite and More: a small accent pill, on hover like them. */
+/*
+ * View (the 3D preview) and Details (the model's page) next to Favorite and More: small pills,
+ * on hover like them; Details in the accent color.
+ */
+.file-grid .jp-model-card .jp-model-card__view {
+  width: auto;
+  padding: 0 var(--jp-space-2);
+  font: 600 var(--jp-text-badge) / 1 var(--jp-font);
+}
 .file-grid .jp-model-card .jp-model-card__open {
   width: auto;
   padding: 0 var(--jp-space-2);
@@ -1773,4 +1781,22 @@ body.jp-shell-on .file-grid .file-item-list .thumbnail-container {
   .jp-banner__art {
     display: none;
   }
+}
+
+/* Settings → Appearance → Mouse Clicks (library/MouseClicksDialog.tsx). */
+.jp-mouse-clicks {
+  width: min(480px, 100vw - 32px);
+}
+.jp-mouse-clicks__row {
+  margin: var(--jp-space-3) 0;
+}
+.jp-mouse-clicks__select {
+  width: 100%;
+  margin-top: 4px;
+}
+.jp-mouse-clicks__hint {
+  margin: 4px 0 0;
+}
+.jp-mouse-clicks .jp-overlay__body > .jp-meta:first-child {
+  margin-top: 0;
 }

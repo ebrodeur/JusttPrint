@@ -31,6 +31,8 @@ const PER_USER_SETTING_KEYS = new Set([
   'uiTheme',
   'uiColorScheme',
   'detailsSidebar',
+  // What a click and a double-click on a model card do (src/web/library/clickPref.ts).
+  'cardClicks',
   'folderModels',
   // The Filament page's spool list: cards or table, and the saved views (docs/plan-10.1.md, Phase 4).
   'spoolLayout',

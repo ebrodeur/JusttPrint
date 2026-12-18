@@ -8,6 +8,7 @@
 import {
   Archive,
   FileCheck2,
+  MousePointerClick,
   BarChart3,
   BookOpen,
   BellRing,
@@ -217,6 +218,14 @@ export const SETTINGS: SettingsGroup[] = [
         run: menu('Theme'),
         replaces: ['Theme'],
         embed: { dialog: 'settings-dialog', open: 'openThemeSettings' },
+        role: 'viewer'
+      },
+      {
+        id: 'mouse-clicks',
+        label: 'Mouse Clicks',
+        description: 'What a click and a double-click on a model do: select it, open its page, view it in 3D, or nothing.',
+        icon: MousePointerClick,
+        run: open('openMouseClicks'),
         role: 'viewer'
       },
       {

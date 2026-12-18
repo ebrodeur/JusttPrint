@@ -38,6 +38,8 @@ export interface CardHost {
 
   /** Click on a card: selection, details, multi-edit (library/details.ts cardClick). */
   cardClick(event: MouseEvent, card: HTMLElement, filePath: string, view: GridView): void;
+  /** Double-click on a card: the Mouse Clicks setting's action (library/details.ts cardDoubleClick). */
+  cardDoubleClick?(card: HTMLElement, filePath: string): void;
   /** The card's checkbox: choose or unchoose it (library/details.ts checkCard). */
   checkCard?(filePath: string): void;
   /** Preview wall: open the 3D preview. */
@@ -537,6 +539,14 @@ export function ModelCard({ host, model, view, layoutKey, index, parentGroupKey,
     host.cardClick(event.nativeEvent, event.currentTarget, model.filePath, view);
   };
 
+  const onDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('button, a, .thumbnail-nav-left, .thumbnail-nav-right')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (host.cardDoubleClick) host.cardDoubleClick(event.currentTarget, model.filePath);
+    else host.openPreview(null, model.filePath, false);
+  };
+
   const selected = host.isSelected(model.filePath);
   /**
    * Keyboard (spec §37): a card is one Tab stop. Enter or Space selects it (with Ctrl/Cmd or
@@ -559,6 +569,7 @@ export function ModelCard({ host, model, view, layoutKey, index, parentGroupKey,
     className: classes,
     style: cardStyle,
     onClick,
+    onDoubleClick,
     onKeyDown,
     tabIndex: 0,
     role: 'group',
@@ -579,14 +590,7 @@ export function ModelCard({ host, model, view, layoutKey, index, parentGroupKey,
 
   if (view === 'preview') {
     return (
-      <div
-        {...common}
-        onDoubleClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          host.openPreview(null, model.filePath, false);
-        }}
-      >
+      <div {...common}>
         {thumbnailBlock}
         <button
           type="button"
@@ -599,7 +603,7 @@ export function ModelCard({ host, model, view, layoutKey, index, parentGroupKey,
             navigate('model', model.filePath);
           }}
         >
-          Open
+          Details
         </button>
         <div className="preview-tile-check" aria-hidden="true" />
         <div className="preview-tile-overlay">
@@ -748,7 +752,7 @@ export function ModelCard({ host, model, view, layoutKey, index, parentGroupKey,
           type="button"
           tabIndex={-1}
           className="jp-btn jp-btn--secondary jp-btn--sm list-open-btn"
-          aria-label={`Open ${name}`}
+          aria-label={`Details of ${name}`}
           title="Open the model's page"
           onClick={(event) => {
             event.preventDefault();
@@ -756,7 +760,7 @@ export function ModelCard({ host, model, view, layoutKey, index, parentGroupKey,
             navigate('model', model.filePath);
           }}
         >
-          Open
+          Details
         </button>
       </div>
     );
@@ -809,16 +813,7 @@ function ModelTile({ host, model, common, images, more, current, setRenderSlot }
   };
 
   return (
-    <div
-      {...common}
-      data-rating={rating}
-      data-favorite={favorite ? '1' : '0'}
-      onDoubleClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        host.openPreview(null, model.filePath, false);
-      }}
-    >
+    <div {...common} data-rating={rating} data-favorite={favorite ? '1' : '0'}>
       <div className="jp-model-card__preview">
         {images ? (
           <Carousel host={host} model={model} images={images} more={more} style={{ width: '100%', height: '100%' }}>
@@ -845,8 +840,18 @@ function ModelTile({ host, model, common, images, more, current, setRenderSlot }
           <button
             type="button"
             tabIndex={-1}
+            className="jp-model-card__action jp-model-card__view"
+            aria-label={`View ${displayFileName(model)} in 3D`}
+            title="View the model's shapes in 3D"
+            onClick={stop(() => host.openPreview(null, model.filePath, false))}
+          >
+            View
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
             className="jp-model-card__action jp-model-card__open"
-            aria-label={`Open ${displayFileName(model)}`}
+            aria-label={`Details of ${displayFileName(model)}`}
             title="Open the model's page"
             onClick={(event) => {
               event.preventDefault();
@@ -854,7 +859,7 @@ function ModelTile({ host, model, common, images, more, current, setRenderSlot }
               navigate('model', model.filePath);
             }}
           >
-            Open
+            Details
           </button>
           <button
             type="button"

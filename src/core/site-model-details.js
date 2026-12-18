@@ -8,6 +8,7 @@
 
 const { licenseName } = require('./link-import');
 const { htmlToText, youtubeIds } = require('./makerworld');
+const { htmlToMarkdown } = require('./html-markdown');
 
 const clean = (value, max = 500) => {
   const text = String(value ?? '')
@@ -157,7 +158,7 @@ function printablesDetails(print, files, url) {
     .map((name) => ({ name, english: null }));
   details.created = clean(print.firstPublish || print.datePublished, 40);
   details.updated = clean(print.modified, 40);
-  details.description = htmlToText(print.description) || clean(print.summary, 2000);
+  details.description = htmlToMarkdown(print.description) || clean(print.summary, 2000);
   details.videos = youtubeIds(print.description);
   const hours = number(print.printDuration);
   const settings = {
@@ -233,7 +234,7 @@ function thingiverseDetails({ id, url, fromPage = null, html = '', thing = null,
       .map((name) => ({ name, english: null }));
     details.created = clean(thing.added, 40);
     details.updated = clean(thing.modified, 40);
-    details.description = htmlToText(thing.details || thing.description_html || thing.description) || null;
+    details.description = htmlToMarkdown(thing.details || thing.description_html || thing.description) || null;
     details.videos = youtubeIds(`${thing.details || ''} ${thing.description || ''} ${thing.instructions || ''}`);
     details.cover = clean(thing.preview_image || thing.thumbnail, 2000);
     details.stats = {

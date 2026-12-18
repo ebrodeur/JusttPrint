@@ -42,6 +42,7 @@ import { ModelPage } from '../pages/ModelPage';
 import { FolderPage } from '../pages/FolderPage';
 import { loadFolderMode } from '../library/folderMode';
 import { loadSidebarPref } from '../details/sidebarPref';
+import { loadClickPref } from '../library/clickPref';
 import { SettingsPage } from '../pages/SettingsPage';
 import { StatsPage } from '../pages/StatsPage';
 import { CollectionsPage } from '../pages/CollectionsPage';
@@ -384,6 +385,7 @@ export function AppShell() {
   useEffect(() => {
     if (isThumbnailWorker) return undefined;
     void loadSidebarPref();
+    void loadClickPref();
     void loadFolderMode();
     document.body.classList.add('jp-shell-on');
     return () => document.body.classList.remove('jp-shell-on');

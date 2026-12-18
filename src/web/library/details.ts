@@ -9,6 +9,7 @@ import { buildDisplayRecords, folderOf, normalizePath, type GridModel, type Grid
 import { foldersAsModels } from './folderMode';
 import { selection } from '../selection';
 import { sidebarOn } from '../details/sidebarPref';
+import { clickPref, waitsForDouble, type ClickAction } from './clickPref';
 import { navigate } from '../shell/routes';
 import { expandedGroups, listHooks, refreshGrid, shownModels } from './models';
 
@@ -423,7 +424,46 @@ export function cardClick(event: MouseEvent, card: TapCard, filePath: string, vi
     }
     return;
   }
-  toggleCard(card, filePath);
+  if (multiEdit) return toggleCard(card, filePath);
+  const pref = clickPref();
+  // The keyboard (Enter or Space: no click count) always does something: Select when clicks do nothing.
+  if (!event.detail) return runClickAction(pref.single === 'none' ? 'select' : pref.single, card, filePath);
+  // The second click of a double-click: the double-click's own action follows (cardDoubleClick).
+  if (event.detail > 1) return;
+  cancelPendingClick();
+  if (!waitsForDouble(pref)) return runClickAction(pref.single, card, filePath);
+  pendingClick = setTimeout(() => {
+    pendingClick = null;
+    runClickAction(pref.single, card, filePath);
+  }, DOUBLE_CLICK_MS);
+}
+
+/** How long a click that leaves the grid waits for a second click (a double-click does something else). */
+const DOUBLE_CLICK_MS = 250;
+let pendingClick: ReturnType<typeof setTimeout> | null = null;
+
+function cancelPendingClick() {
+  if (pendingClick) clearTimeout(pendingClick);
+  pendingClick = null;
+}
+
+/** Do one of the Mouse Clicks setting's actions on a card (library/clickPref.ts). */
+function runClickAction(action: ClickAction, card: TapCard, filePath: string) {
+  if (action === 'select') return toggleCard(card, filePath);
+  if (action === 'details') {
+    selection.set([filePath]);
+    return navigate('model', filePath);
+  }
+  if (action === 'view') return openCardPreview(card, filePath, false);
+}
+
+/** A double-click on a card: the Mouse Clicks setting's double-click action (the 3D preview unless changed). */
+export function cardDoubleClick(card: TapCard, filePath: string) {
+  cancelPendingClick();
+  const action = clickPref().double;
+  // While choosing, the two clicks already chose and unchose it.
+  if (multiEdit && action === 'select') return;
+  runClickAction(action, card, filePath);
 }
 
 /** A card's checkbox: choose or unchoose it (starting the selection, with Multi-edit for more than one). */

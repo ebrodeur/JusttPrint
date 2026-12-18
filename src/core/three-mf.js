@@ -3,6 +3,7 @@
 const database = require('./database');
 const fs = require('fs');
 const { parseZipPath } = require('./library-paths');
+const { htmlToMarkdown } = require('./html-markdown');
 const { extractModelFromZip, find3dModelZipEntry, isLikelyValidZipBuffer, isMacOsResourceForkEntry, openZip } = require('./zip-entries');
 
 // Helper function to clean HTML entities and special characters from description text
@@ -51,7 +52,7 @@ function parse3MFModelXML(xmlContent) {
   const metadata = {
     designer: null,
     title: null,
-    notes: null,
+    notes: /** @type {string | null} */ (null),
     license: null
   };
 
@@ -77,7 +78,8 @@ function parse3MFModelXML(xmlContent) {
         // A Title is a name, not a file: "Dragon.3mf" → "Dragon".
         metadata.title = fieldValue.replace(/\.(3mf|stl|obj|step|stp)$/i, '').trim() || fieldValue;
       } else if (fieldName === 'Description' && fieldValue) {
-        metadata.notes = cleanDescriptionText(fieldValue);
+        // MakerWorld puts the page's HTML here: kept as Markdown, with its paragraphs and lists.
+        metadata.notes = htmlToMarkdown(fieldValue) || null;
       } else if (fieldName === 'License' && fieldValue) {
         metadata.license = fieldValue;
       }
@@ -125,6 +127,56 @@ function filter3MFMetadataBySettings(metadata) {
   }
 
   return filtered;
+}
+
+/** The raw Description metadata of a 3MF's model XML (as written: often entity-encoded HTML), or null. */
+function rawDescriptionOf(xmlContent) {
+  const pattern = /<metadata\b([^>]*)>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/metadata>/gi;
+  let match;
+  while ((match = pattern.exec(String(xmlContent || ''))) !== null) {
+    const name = match[1].match(/\bname\s*=\s*["']([^"']+)["']/i);
+    if (name && name[1].trim() === 'Description' && match[2].trim()) return match[2].trim();
+  }
+  return null;
+}
+
+const DESCRIPTIONS_KEY = 'threeMfDescriptionsMarkdown';
+
+/**
+ * Once: 3MF models whose description was flattened to one line by earlier versions (all tags and
+ * line breaks removed) get it again as Markdown, read from the file. A description someone edited
+ * (it no longer matches the flattened file text) is left alone. Returns how many changed.
+ */
+async function upgradeDescriptions({ force = false } = {}) {
+  const db = database.db;
+  const done = db.prepare('SELECT value FROM settings WHERE key = ?').get(DESCRIPTIONS_KEY);
+  if (!force && done && done.value === '1') return 0;
+  const rows = db
+    .prepare(
+      "SELECT id, filePath, description FROM models WHERE lower(filePath) LIKE '%.3mf' AND instr(filePath, '::') = 0 AND description IS NOT NULL AND description != ''"
+    )
+    .all();
+  const save = db.prepare('UPDATE models SET description = ? WHERE id = ?');
+  let changed = 0;
+  for (const row of rows) {
+    let raw = null;
+    try {
+      const data = await fs.promises.readFile(row.filePath);
+      if (!isLikelyValidZipBuffer(data)) continue;
+      const entry = find3dModelZipEntry(openZip(data));
+      if (entry && !entry.dir) raw = rawDescriptionOf(entry.read('string'));
+    } catch (_) {
+      continue;
+    }
+    if (!raw || cleanDescriptionText(raw) !== String(row.description).trim()) continue;
+    const markdown = htmlToMarkdown(raw);
+    if (!markdown || markdown === row.description) continue;
+    save.run(markdown, row.id);
+    changed += 1;
+  }
+  db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(DESCRIPTIONS_KEY, '1');
+  if (changed) console.log(`[3MF] Gave ${changed} model description(s) back their paragraphs and lists.`);
+  return changed;
 }
 
 // Helper function to extract metadata from a 3MF file
@@ -202,4 +254,4 @@ async function extract3MFMetadata(filePath) {
   }
 }
 
-module.exports = { extract3MFMetadata, filter3MFMetadataBySettings, parse3MFModelXML };
+module.exports = { cleanDescriptionText, extract3MFMetadata, filter3MFMetadataBySettings, parse3MFModelXML, rawDescriptionOf, upgradeDescriptions };

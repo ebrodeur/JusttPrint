@@ -290,6 +290,8 @@ ipcMain.handle('get3MFImages', async (event, filePath, options = {}) => {
       const normalized = path.replace(/\\/g, '/');
       // Skip Mac/System files
       if (normalized.includes('__MACOSX/') || normalized.split('/').pop().startsWith('._')) return false;
+      // The slicer's helper images (object-id maps, top views, unlit copies) are not pictures of the model.
+      if (require('../../core/three-mf-helper-images').isHelperImage(normalized)) return false;
       return normalized.match(/\.(png|jpe?g|gif|webp)$/i);
     };
 

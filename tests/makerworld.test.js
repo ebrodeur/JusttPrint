@@ -85,7 +85,7 @@ async function main() {
     { name: '高达', english: 'Gundam' }
   ]);
   assert.strictEqual(d.created, '2026-07-03T12:32:53Z');
-  assert.strictEqual(d.description, 'Watch: video (https://youtu.be/D3EyCXCnalk?is=x)\nLine two & more', 'no HTML or script text is kept');
+  assert.strictEqual(d.description, 'Watch: [video](https://youtu.be/D3EyCXCnalk?is=x)\n\nLine two & more', 'kept as Markdown: no HTML or script text');
   assert.deepStrictEqual(d.videos, ['D3EyCXCnalk']);
   assert.deepStrictEqual(d.pictures, ['https://makerworld.bblmw.com/a.png'], 'only https pictures');
   assert.deepStrictEqual(

@@ -140,7 +140,7 @@ Models that belong together (a set, a kit, a multi-part print) can be **merged**
 
 A model's **Title** is the name cards and its page show instead of its file name (hover over a card's name for the file's). A 3MF's own title fills it when the model is added (**Settings → Scanning → File Types → 3MF Metadata**), and you change it in the details, **Edit** or Multi-edit. Search, the **Title** filter and sort, Organize Library's folder levels and the Metadata Manager use it too.
 
-A model's own page (**Open** on its card) also has **Print this model** at the top of the side column, once its filament is known and you have spools: choose all plates or one (with their grams), see which spool gives each color and what is left or short, see which printers already have the colors loaded (or how many spools to swap), and **Add to queue** with that plate and printer, or **Log a print**.
+A model's own page (**Details** on its card; **View** beside it opens the 3D preview) also has **Print this model** at the top of the side column, once its filament is known and you have spools: choose all plates or one (with their grams), see which spool gives each color and what is left or short, see which printers already have the colors loaded (or how many spools to swap), and **Add to queue** with that plate and printer, or **Log a print**.
 
 Click a model to see it in the details panel, which shows the sections of its page in one column:
 
@@ -526,7 +526,7 @@ Tips: start with a few models, use **merge** to keep the tags you already have, 
 | Group | What is there |
 |-------|---------------|
 | General | Performance: the largest file a scan processes |
-| Appearance | Theme: light or dark, and the background, model color and lighting of thumbnails |
+| Appearance | Theme: light or dark, and the background, model color and lighting of thumbnails; Mouse Clicks: what a click and a double-click on a model's card do (Select, View details, View model or Disabled; by default a click selects and a double-click opens the 3D preview) |
 | Library | Metadata Manager, Library Stats, View Entire Library, Print Roulette, Clear New Flag, Purge Models |
 | Scanning | STL Home, Organize (the scanned directory, the destination, the folder structure and its steps), File Types (extra types, skipped folders), Scan a Folder |
 | Slicer | Your slicers, and the helper for Send to Slicer |

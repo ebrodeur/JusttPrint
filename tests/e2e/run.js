@@ -1798,6 +1798,42 @@ async function browserChecks(base, wsUrl, session) {
         }
         check('turning the sidebar on shows the details again', shownAgain && !(await page.evaluate(() => document.body.classList.contains('jp-no-details'))));
       }
+      // The card's View button (3D preview) and Settings → Appearance → Mouse Clicks (library/clickPref.ts).
+      {
+        const previewShown = () =>
+          page
+            .waitForFunction(() => [...document.querySelectorAll('canvas')].some((c) => c.width > 50 && c.offsetParent !== null), null, { timeout: 30000 })
+            .then(
+              () => true,
+              () => false
+            );
+        await page.hover(card);
+        await page.click(`${card} .jp-model-card__view`);
+        check("View on a card opens the model's 3D preview", await previewShown());
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(500);
+        await page.evaluate(() => window.openMouseClicks?.());
+        await page.waitForSelector('#jp-mouse-clicks-single', { state: 'visible', timeout: 10000 }).catch(() => {});
+        await page.selectOption('#jp-mouse-clicks-single', 'details');
+        await page.selectOption('#jp-mouse-clicks-double', 'none');
+        await page.click('.jp-mouse-clicks .jp-overlay__footer button:has-text("Close")');
+        await page.click(`${card} .file-name`);
+        const paged = await page.waitForSelector('#jp-model-page-title', { timeout: 10000 }).then(
+          () => true,
+          () => false
+        );
+        check("Mouse Clicks: a single click set to View details opens the model's page", paged);
+        await page.click('.jp-model-page__back').catch(() => {});
+        await page.waitForSelector(card, { timeout: 10000 }).catch(() => {});
+        await page.evaluate(() => window.openMouseClicks?.());
+        await page.waitForSelector('#jp-mouse-clicks-reset', { state: 'visible', timeout: 10000 }).catch(() => {});
+        await page.click('#jp-mouse-clicks-reset');
+        const reset = await page.evaluate(() =>
+          [document.querySelector('#jp-mouse-clicks-single')?.value, document.querySelector('#jp-mouse-clicks-double')?.value].join(',')
+        );
+        check('Mouse Clicks: Reset goes back to Select and View model', reset === 'select,view', reset);
+        await page.click('.jp-mouse-clicks .jp-overlay__footer button:has-text("Close")');
+      }
       // 7.15: smart collections, folder pages and kits, More like this, the AI search buttons, designer links in Add Links.
       {
         const stem = path.basename(cardPath, path.extname(cardPath));
