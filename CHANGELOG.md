@@ -15,6 +15,8 @@ Name the folders of your downloads the way you want, keep MakerWorld's own file 
 - **One trash folder.** Models deleted **from the library** (files kept) go to a `.JusttPrint Trash` folder at the top of each library folder. Docker: `JUSTTPRINT_TRASH_DIR` puts them all in one folder instead, with a folder per library folder inside.
 - A folder JusttPrint scans is never used for either (its files would come back as models): the log says so, and the usual place is used.
 - **`JUSTTPRINT_MAX_FILE_SIZE_MB`** sets the largest file a scan adds, like the other container settings, so a new install can take large models from the start.
+- **The right file becomes the model after a download.** When a Printables or Thingiverse model has no 3MF, the model is now its STL (or OBJ, PLY, AMF), with STEP, SCAD and other source files as its parts. Before, whichever file sorted first won, so a model could show up as its OpenSCAD source.
+- **Pick which MakerWorld profile is shown as the model.** **Download to Library…** with several print profiles has **Shown as the model**: MakerWorld's default profile unless you pick another, for example a newer version. The others become its parts.
 
 **Fixes:**
 - **Downloads say when a file is too large for the library.** A file from a model link that is larger than the Max File Size (50 MB unless changed) is saved but not added to the library. The result said to turn its file type on, which did not help. It now names the file and the limit, and where to raise it: **Settings → Scanning → File Size**. MakerWorld print profiles larger than the limit are listed too.

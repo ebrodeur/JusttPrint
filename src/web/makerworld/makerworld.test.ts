@@ -4,6 +4,7 @@ import {
   formatGrams,
   gcodeSummary,
   linkParts,
+  mainProfileChoice,
   makerWorldUrl,
   shownProfiles,
   siteModelUrl,
@@ -12,6 +13,22 @@ import {
 } from './makerworld';
 
 describe('MakerWorld in the details panel', () => {
+  it('lets you pick which chosen profile is shown as the model, MakerWorld default first', () => {
+    const profiles = ['default', 'v4', 'old'].map((id) => ({ id }) as MakerWorldProfile);
+    const pick = (chosen: string[], wanted: string, downloads: { profileId: string; filePath: string; fileName: string }[] = []) => {
+      const { choices, mainId } = mainProfileChoice(profiles, chosen, downloads, wanted);
+      return [choices.map((p) => p.id), mainId];
+    };
+    expect(pick(['default', 'v4', 'old'], 'default')).toEqual([['default', 'v4', 'old'], 'default']);
+    expect(pick(['default', 'v4', 'old'], 'v4')).toEqual([['default', 'v4', 'old'], 'v4']);
+    // The default is not chosen: the first chosen one.
+    expect(pick(['v4', 'old'], 'default')).toEqual([['v4', 'old'], 'v4']);
+    // One profile: nothing to pick.
+    expect(pick(['old'], 'default')).toEqual([[], 'old']);
+    // An earlier download keeps its main file.
+    expect(pick(['v4', 'old'], 'v4', [{ profileId: 'default', filePath: '/l/a.3mf', fileName: 'a.3mf' }])).toEqual([[], 'v4']);
+  });
+
   it('offers only the downloaded print profiles once there are some', () => {
     const profiles = ['1', '2', '3'].map((id) => ({ id }) as MakerWorldProfile);
     const ids = (rows: { profile: MakerWorldProfile; index: number }[]) => rows.map((row) => `${row.index + 1}:${row.profile.id}`);
