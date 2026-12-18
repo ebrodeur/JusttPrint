@@ -1089,6 +1089,13 @@ dialog.assembly-dialog {
 .jp-model-files__row > .jp-meta {
   flex: none;
 }
+.jp-model-files__row {
+  flex-wrap: wrap;
+}
+.jp-model-files__note {
+  flex-basis: 100%;
+  white-space: normal;
+}
 .jp-model-files__row.is-missing > :first-child {
   color: var(--jp-text-3);
 }

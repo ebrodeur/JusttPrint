@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { filterGroups, folderInside, groupModelFiles, type ListedFile } from './fileGroups';
-import { siteStatusLine } from './ModelFiles';
+import { siteStatusLine, withSiteNotes } from './ModelFiles';
 import type { MakerWorldDetails, SiteDetailsResult } from '../makerworld/makerworld';
 
 const file = (filePath: string): ListedFile => ({ filePath, fileName: filePath.split('/').pop() || null, size: 1, image: null });
@@ -69,5 +69,34 @@ describe("the model's Files list", () => {
     expect(siteStatusLine({ ...result(0, 35, 0, 0), details: { site: 'printables' } as MakerWorldDetails })).toBe(
       '0 of 35 files from Printables are in the library: the rest are listed, greyed.'
     );
+  });
+
+  it('notes what each G-code file was sliced for, and lists the ones not downloaded', () => {
+    const print = { printer: 'Prusa MK4S', material: 'PETG', seconds: 9000, grams: 40, layerHeight: 0.2, nozzle: 0.4 };
+    const site: SiteDetailsResult = {
+      details: {
+        site: 'printables',
+        files: [
+          { id: '1', name: 'stand.stl', folder: null, size: 300, type: 'stl' },
+          { id: '3', name: 'MK4.gcode', folder: null, size: 900, type: 'gcode', print },
+          { id: '4', name: 'MINI.gcode', folder: null, size: 800, type: 'gcode', print: { ...print, printer: 'Prusa MINI' } },
+          { id: '5', name: 'feet.stl', folder: null, size: 10, type: 'stl' }
+        ]
+      } as unknown as MakerWorldDetails,
+      fetchedAt: null,
+      stale: false,
+      error: null,
+      downloads: [
+        { profileId: 'file:1', filePath: '/lib/Stand/stand.stl', fileName: 'stand.stl' },
+        { profileId: 'file:3', filePath: '/lib/Stand/MK4.gcode', fileName: 'MK4.gcode' }
+      ],
+      check: { folders: ['/lib/Stand'], files: { total: 3, have: 2, printerSkipped: 1, missing: [{ id: '5', name: 'feet.stl', folder: null, size: 10 }] } }
+    };
+    const { listed, missing } = withSiteNotes([file('/lib/Stand/stand.stl'), file('/lib/Stand/MK4.gcode')], site);
+    expect(listed.map((f) => f.note || '')).toEqual(['', 'Prusa MK4S · PETG · 0.2 mm layers · 0.4 mm nozzle · about 2 h 30 min · 40 g']);
+    expect(missing.map((f) => [f.name, f.note || ''])).toEqual([
+      ['feet.stl', ''],
+      ['MINI.gcode', 'Sliced for Prusa MINI · PETG · 0.2 mm layers · 0.4 mm nozzle · about 2 h 30 min · 40 g']
+    ]);
   });
 });

@@ -11,14 +11,19 @@ export interface ListedFile {
   fileName: string | null;
   size: number | null;
   image: string | null;
+  /** A line under its name: what a G-code file was sliced for (gcodeNote). */
+  note?: string | null;
 }
+
+/** A file the site lists that is not in the library, with an optional line under its name. */
+export type MissingRow = MissingFile & { note?: string | null };
 
 export interface FileGroup {
   /** "files", "profiles", or "folder:<folder>" */
   id: string;
   title: string;
   files: ListedFile[];
-  missing: MissingFile[];
+  missing: MissingRow[];
 }
 
 const split = (p: string) => p.split(/[\\/]/).filter(Boolean);
@@ -43,7 +48,7 @@ export function groupModelFiles(
     profilePaths = new Set<string>(),
     missing = [],
     missingProfiles = []
-  }: { profilePaths?: Set<string>; missing?: MissingFile[]; missingProfiles?: { id: string; name: string }[] } = {}
+  }: { profilePaths?: Set<string>; missing?: MissingRow[]; missingProfiles?: { id: string; name: string }[] } = {}
 ): FileGroup[] {
   const top: FileGroup = { id: 'files', title: 'Files', files: [], missing: [] };
   // The site's files not downloaded that belong in no folder: a group of their own, not mixed in with the model's.

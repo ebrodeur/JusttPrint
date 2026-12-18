@@ -7,8 +7,8 @@ import { useCan, useCurrentUser } from '../session';
 import { formatFileSize } from '../library/paths';
 import { navigate } from '../shell/routes';
 import { openSetting } from '../links/SiteSetup';
-import { SITE_LABELS, uploadToModel, type SiteDetailsResult } from '../makerworld/makerworld';
-import { filterGroups, groupModelFiles, type FileGroup, type ListedFile } from './fileGroups';
+import { SITE_LABELS, gcodeSummary, uploadToModel, type SiteDetailsResult } from '../makerworld/makerworld';
+import { filterGroups, groupModelFiles, type FileGroup, type ListedFile, type MissingRow } from './fileGroups';
 
 /** More files than this: the groups start folded (the one with this model open) and a filter box shows. */
 const FOLD_OVER = 12;
@@ -148,6 +148,48 @@ function SiteActions({ result, currentPath, onChanged }: { result: SiteDetailsRe
   );
 }
 
+/**
+ * The site's notes on its files: what each G-code file was sliced for (printer, material, layers,
+ * time, grams), on the downloaded file's row and on the missing one's. G-code and SLA files not
+ * downloaded are left out of the check's count but still listed, greyed, with that note.
+ */
+export function withSiteNotes(files: ListedFile[], site: SiteDetailsResult | null): { listed: ListedFile[]; missing: MissingRow[] } {
+  const details = site?.details;
+  const siteFiles = details && details.site !== 'makerworld' ? details.files : [];
+  const byId = new Map(siteFiles.filter((f) => f.id).map((f) => [f.id!, f]));
+  const noteOf = (id: string | null | undefined) => {
+    const print = id ? byId.get(id)?.print : undefined;
+    return print ? gcodeSummary(print) || null : null;
+  };
+  const idOfPath = new Map((site?.downloads || []).map((d) => [d.filePath, d.profileId.replace(/^file:/, '')]));
+  const listed = files.map((file) => {
+    const note = noteOf(idOfPath.get(file.filePath));
+    return note ? { ...file, note } : file;
+  });
+  const missing: MissingRow[] = (site?.check?.files.missing || []).map((file) => ({ ...file, note: noteOf(file.id) }));
+  if (site?.check) {
+    const have = new Set(idOfPath.values());
+    const listedIds = new Set(missing.map((file) => file.id));
+    for (const file of siteFiles) {
+      const printer = file.type === 'gcode' || file.type === 'sla';
+      if (!printer || !file.id || have.has(file.id) || listedIds.has(file.id)) continue;
+      const sliced = noteOf(file.id);
+      missing.push({
+        id: file.id,
+        name: file.name,
+        folder: null,
+        size: file.size,
+        note: sliced ? `Sliced for ${sliced}` : file.type === 'sla' ? 'SLA' : 'G-code'
+      });
+    }
+  }
+  return { listed, missing };
+}
+
+function Note({ text }: { text: string | null | undefined }) {
+  return text ? <span className="jp-meta jp-model-files__note">{text}</span> : null;
+}
+
 function CompactRow({ file, current }: { file: ListedFile; current: boolean }) {
   const name = file.fileName || file.filePath.split(/[\\/]/).pop() || '';
   return (
@@ -160,6 +202,7 @@ function CompactRow({ file, current }: { file: ListedFile; current: boolean }) {
         </button>
       )}
       {file.size ? <span className="jp-meta">{formatFileSize(file.size)}</span> : null}
+      <Note text={file.note} />
     </li>
   );
 }
@@ -184,6 +227,7 @@ function GroupRows({
         <li key={`missing:${file.folder || ''}${file.name}`} className="jp-model-files__row is-missing" title="Listed by the site, not in the library">
           <span>{file.name}</span>
           <span className="jp-meta">not downloaded{file.size ? ` · ${formatFileSize(file.size)}` : ''}</span>
+          <Note text={file.note} />
         </li>
       ))}
     </ul>
@@ -221,14 +265,15 @@ export function ModelFiles({
   const details = site?.details || null;
   const profileIds = new Set((details?.profiles || []).map((p) => p.id));
   const profilePaths = new Set((site?.downloads || []).filter((d) => profileIds.has(d.profileId)).map((d) => d.filePath));
-  const all = groupModelFiles(files, site?.check?.folders?.[0] || folder, {
+  const { listed, missing } = withSiteNotes(files, site);
+  const all = groupModelFiles(listed, site?.check?.folders?.[0] || folder, {
     profilePaths,
-    missing: site?.check?.files.missing || [],
+    missing,
     missingProfiles: site?.check?.profiles?.missing || []
   });
   const groups = filterGroups(all, filter);
   const total = files.length;
-  const many = total + (site?.check?.files.missing.length || 0) + (site?.check?.profiles?.missing.length || 0) > FOLD_OVER;
+  const many = total + missing.length + (site?.check?.profiles?.missing.length || 0) > FOLD_OVER;
   const single = all.length === 1 && !many;
   return (
     <section
