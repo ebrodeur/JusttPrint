@@ -70,7 +70,7 @@ Below them, when there is something to show:
 **How to use it:**
 
 1. Click **Models** in the sidebar, then **All Models**.
-2. Narrow the list: a category at the top (**All**, **Household**…), a tab (**Printed**, **Unprinted**, **Queue**, **Favorites**) or the filter chips (**Designer**, **Category**, **Tags**, **Rating**, **File type**).
+2. Narrow the list: a category at the top (**All**, **Household**…), a tab (**Printed**, **Unprinted**, **Queue**, **Favorites**) or the filter chips (**Source**, **Designer**, **Category**, **Tags**, **Rating**, **File type**).
 3. Click a card: its details open on the right, with **Open in Slicer**, **Edit**, **Log Print** and **Open Page**.
 4. Switch the view with the buttons above the cards: **Grid**, **Wall** (big pictures) or **List** (a table you can sort).
 
@@ -97,6 +97,7 @@ The page scrolls as one: the title, categories and banners go up with the cards,
 
 1. Type in the search box at the top (or press **Ctrl/⌘ K** first) to find models by name, designer, tag or notes.
 2. Click a chip under the tabs (**Designer**, **Tags**…) to pick one or more values, or **All filters** for every filter in one panel.
+   **Source** shows the models from one site (**MakerWorld**, **Printables**, **Thingiverse**, **BrickForge**), from **Other sites**, or with **No source**, each with how many models it has; **Any source** shows them all.
 3. Each active filter shows as a chip; click its **×** to remove it, or **Clear all**.
 
 ![The Filter popover](images/filters.png)

@@ -276,3 +276,18 @@ describe('the Filter popover category', () => {
     expect(none.tokens).toEqual(start.tokens);
   });
 });
+
+describe('the Source filter', () => {
+  it('goes to the server, shows as a chip, and is kept in a saved search', () => {
+    const picked = state({ source: 'makerworld' });
+    expect(serverFilters(picked).source).toBe('makerworld');
+    expect(serverFilters(state()).source).toBeUndefined();
+    expect(payloadIsFiltered(serverFilters(picked))).toBe(true);
+    expect(describePayload(serverFilters(picked), labels)).toContain('Source: MakerWorld');
+    const strip = filterStrip(picked, labels);
+    expect(strip.active).toBe(true);
+    expect(strip.chips.map((c) => (c.kind === 'chip' ? c.text : ''))).toContain('Source: MakerWorld');
+    expect(restoredState(emptyFilterState(), JSON.parse(JSON.stringify(savedSearch(picked)))).source).toBe('makerworld');
+    expect(clearedState(picked).source).toBe('');
+  });
+});

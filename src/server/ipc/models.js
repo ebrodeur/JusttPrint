@@ -245,7 +245,7 @@ ipcMain.handle('get-designers', async () => {
   }
 });
 
-/** The Library's filter bar: each designer and license with how many models have it (merged models not counted). */
+/** The Library's filter bar: each designer, license and source site with how many models have it (merged models not counted). */
 ipcMain.handle('get-filter-facets', async () => {
   const { notPartSql } = require('../../core/model-parts');
   const count = (column) =>
@@ -254,7 +254,8 @@ ipcMain.handle('get-filter-facets', async () => {
         `SELECT ${column} AS name, COUNT(*) AS count FROM models WHERE ${column} IS NOT NULL AND TRIM(${column}) != '' AND ${notPartSql(database.db)} GROUP BY ${column} ORDER BY ${column} COLLATE NOCASE`
       )
       .all();
-  return { designers: count('designer'), licenses: count('license') };
+  // Where the models came from (MakerWorld, Printables…), by their source links.
+  return { designers: count('designer'), licenses: count('license'), sources: require('../../core/model-sources').sourceCounts(database.db) };
 });
 
 ipcMain.handle('get-licenses', async () => {

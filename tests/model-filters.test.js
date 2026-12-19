@@ -95,3 +95,28 @@ test('brackets group a typed search; unpaired ones are mended', () => {
   assert.deepStrictEqual(names(db, { searchTokens: [{ t: 'open' }, c('fileName', 'cone')] }), ['cone.stl'], 'an open bracket is closed');
   assert.deepStrictEqual(names(db, { searchTokens: [c('fileName', 'cone'), { t: 'close' }] }), ['cone.stl'], 'a lone close bracket is dropped');
 });
+
+test('Source: the site a model came from, another site, or none', () => {
+  const db = createDb();
+  const set = db.prepare('UPDATE models SET source = ? WHERE fileName = ?');
+  set.run('https://makerworld.com/en/models/19535', 'box.3mf');
+  set.run('https://www.printables.com/model/3161', 'cube.stl');
+  db.prepare('INSERT INTO models (filePath, fileName, source) VALUES (?, ?, ?)').run('/m/castle.3mf', 'castle.3mf', 'https://brickforge.xyz/#set=30695-1');
+  db.prepare('INSERT INTO models (filePath, fileName, source) VALUES (?, ?, ?)').run('/m/vase.stl', 'vase.stl', 'https://cults3d.com/en/3d-model/vase');
+  db.prepare('INSERT INTO models (filePath, fileName, source) VALUES (?, ?, ?)').run('/m/fake.stl', 'fake.stl', 'https://notmakerworld.com.evil.test/x');
+  assert.deepStrictEqual(names(db, { source: 'makerworld' }), ['box.3mf']);
+  assert.deepStrictEqual(names(db, { source: 'printables' }), ['cube.stl']);
+  assert.deepStrictEqual(names(db, { source: 'brickforge' }), ['castle.3mf']);
+  assert.deepStrictEqual(names(db, { source: 'other' }).sort(), ['fake.stl', 'vase.stl']);
+  assert.deepStrictEqual(names(db, { source: 'none' }), ['cone.stl']);
+  assert.deepStrictEqual(names(db, { source: 'nonsense' }).length, 6, 'an unknown value filters nothing');
+
+  const { sourceCounts, sourceOfUrl } = require('../src/core/model-sources');
+  assert.strictEqual(sourceOfUrl('makerworld.com/en/models/1'), 'makerworld');
+  assert.strictEqual(sourceOfUrl('https://notmakerworld.com.evil.test/x'), 'other');
+  assert.strictEqual(sourceOfUrl(''), 'none');
+  assert.deepStrictEqual(
+    sourceCounts(db).map((s) => `${s.id}:${s.count}`),
+    ['makerworld:1', 'printables:1', 'brickforge:1', 'other:2', 'none:1']
+  );
+});

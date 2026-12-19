@@ -595,6 +595,12 @@ function buildModelFilterConditions(rawFilters) {
     params.push(parseInt(normalizedRatingMin, 10));
   }
 
+  // Source filter: the site a model came from (model-sources.js), another site, or none.
+  if (filters.source) {
+    const sql = require('./model-sources').sourceConditionSql(String(filters.source), params);
+    if (sql) conditions.push(sql);
+  }
+
   // File type filter
   if (filters.fileType) {
     // A type not in the list (a file type added under Settings) matches by its extension, as in search queries.

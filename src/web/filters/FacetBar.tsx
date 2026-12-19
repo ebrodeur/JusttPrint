@@ -1,5 +1,5 @@
 /**
- * The Library's filter bar: Sort, Designer, Category, Tags, Rating and File type as buttons, each
+ * The Library's filter bar: Sort, Source, Designer, Category, Tags, Rating and File type as buttons, each
  * opening a short list (with a search box when it is long, and how many models each choice has).
  * A set filter shows its value on its button, with × to take it off. Everything else (search
  * logic, license, title, invert) stays in the All filters popover.
@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { createPortal } from 'react-dom';
 import { ArrowDownUp, Check, ChevronDown, X } from 'lucide-react';
 import { categories as categoryApi, libraryValues, tags as tagApi } from '../api';
-import { SORT_OPTIONS, categoryOf } from './query';
+import { SORT_OPTIONS, categoryOf, sourceLabel } from './query';
 import { applyFilterChange, onReloadOptions, runSearch } from './search';
 import { filterActions, getFilterState, subscribeFilters } from './store';
 import { loadFileTypes } from './Sidebar';
@@ -22,13 +22,14 @@ interface Choice {
 }
 
 interface FacetData {
+  sources: Choice[];
   designers: Choice[];
   categories: Choice[];
   tags: Choice[];
   fileTypes: Choice[];
 }
 
-const EMPTY: FacetData = { designers: [], categories: [], tags: [], fileTypes: [] };
+const EMPTY: FacetData = { sources: [], designers: [], categories: [], tags: [], fileTypes: [] };
 
 const RATINGS: Choice[] = [
   { value: 'all', label: 'Any rating' },
@@ -46,7 +47,7 @@ export function shortSort(label: string): string {
 
 async function loadFacets(): Promise<FacetData> {
   const [facets, tagList, categoryList, fileTypes] = await Promise.all([
-    libraryValues.facets().catch(() => ({ designers: [], licenses: [] })),
+    libraryValues.facets().catch(() => ({ designers: [], licenses: [], sources: [] })),
     tagApi.list().catch(() => []),
     categoryApi.list().catch(() => ({ categories: [], uncategorized: 0 })),
     loadFileTypes()
@@ -61,6 +62,7 @@ async function loadFacets(): Promise<FacetData> {
     for (const sub of subs) categories.push({ value: sub.name, label: sub.name, count: sub.model_count, indent: true });
   }
   return {
+    sources: (facets.sources || []).map((s) => ({ value: s.id, label: s.label, count: s.count })),
     designers: facets.designers.map((d) => ({ value: d.name, label: d.name, count: d.count })),
     categories,
     tags: tagList
@@ -252,6 +254,7 @@ export function FacetBar({ children }: { children?: ReactNode }) {
 
   const sortLabel = SORT_OPTIONS.find(([value]) => value === state.sort)?.[1] || '';
   const designer = state.designer.length === 1 ? state.designer[0] : '';
+  const source = state.source || '';
   const category = categoryOf(state);
   const rating = state.ratingMin && state.ratingMin !== 'all' ? state.ratingMin : '';
   const fileType = state.fileType || '';
@@ -282,6 +285,25 @@ export function FacetBar({ children }: { children?: ReactNode }) {
         )}
       />
       <span className="jp-facet-bar__divider" aria-hidden="true" />
+      <Facet
+        id="jp-facet-source"
+        label="Source"
+        value={source ? sourceLabel(source) : ''}
+        onClear={() => change(() => filterActions.setSource(''))}
+        menu={(close, anchor) => (
+          <FacetMenu
+            anchor={anchor}
+            label="Sources"
+            choices={[{ value: '', label: 'Any source' }, ...data.sources]}
+            isChecked={(value) => value === source}
+            onClose={close}
+            onPick={(value) => {
+              close();
+              change(() => filterActions.setSource(value));
+            }}
+          />
+        )}
+      />
       <Facet
         id="jp-facet-designer"
         label="Designer"

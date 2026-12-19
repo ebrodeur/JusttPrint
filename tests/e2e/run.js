@@ -2926,6 +2926,32 @@ async function browserChecks(base, wsUrl, session) {
         )
     );
     await invoke(base, session, 'update-models-batch', [[{ filePath: grouped[0], designer: null }]]);
+    // The Source button (before Designer) narrows the library to the models from one site.
+    await invoke(base, session, 'update-models-batch', [[{ filePath: grouped[0], source: 'https://makerworld.com/en/models/1000000' }]]);
+    await page.evaluate(() => window.performCombinedSearch({ force: true }));
+    const barOrder = await page.evaluate(() =>
+      [...document.querySelectorAll('.jp-facet-bar .jp-facet__button')]
+        .map((b) => b.id)
+        .slice(0, 3)
+        .join(',')
+    );
+    await page.click('#jp-facet-source');
+    const sourceItem = page.locator('.jp-facet-menu .jp-facet-menu__item:has-text("MakerWorld")');
+    await sourceItem.waitFor({ timeout: 10000 }).catch(() => {});
+    const anySource = await page.locator('.jp-facet-menu .jp-facet-menu__item:has-text("Any source")').count();
+    await sourceItem.click().catch(() => {});
+    await page.waitForFunction(() => document.querySelectorAll('.file-grid .file-item').length === 1, null, { timeout: 15000 }).catch(() => {});
+    check(
+      'the filter bar has Source before Designer, and picking MakerWorld shows its models',
+      barOrder === 'jp-facet-sort,jp-facet-source,jp-facet-designer' &&
+        anySource === 1 &&
+        (await page.textContent('#jp-facet-source .jp-facet__value').catch(() => '')) === 'MakerWorld' &&
+        (await page.locator('.file-grid .file-item').count()) === 1,
+      `${barOrder} ${await page.locator('.file-grid .file-item').count()}`
+    );
+    await page.click('#jp-facet-source + .jp-facet__clear');
+    await page.waitForFunction(() => !document.querySelector('#jp-facet-source .jp-facet__value'), null, { timeout: 10000 }).catch(() => {});
+    await invoke(base, session, 'update-models-batch', [[{ filePath: grouped[0], source: null }]]);
     await page.evaluate(() => window.performCombinedSearch({ force: true }));
     // 8.0: a model's Title is its name on cards (the file's name otherwise), and a Title alone makes no group.
     await invoke(base, session, 'update-models-batch', [[{ filePath: grouped[0], title: 'E2E Shown Title' }]]);

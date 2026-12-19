@@ -76,6 +76,11 @@ export const filterActions = {
     userChange({ ...state, fitsMyFilament: on });
   },
 
+  /** The site the models came from ('' for any source). */
+  setSource(value: string) {
+    userChange({ ...state, source: value });
+  },
+
   setSingle(key: 'printed' | 'isNew' | 'favorite' | 'rating' | 'ratingMin' | 'fileType', value: string) {
     const isOff = !value || value === 'all';
     if (!isOff) {
@@ -202,6 +207,8 @@ export const filterActions = {
         return userChange(clearSidebarKinds(state, new Set([SINGLE_TO_ATOM[remove.key]])));
       case 'directory':
         return set({ ...state, directory: '' });
+      case 'source':
+        return userChange({ ...state, source: '' });
       case 'fits':
         return userChange({ ...state, fitsMyFilament: false });
     }

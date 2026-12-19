@@ -34,6 +34,8 @@ export interface FilterState {
   rating: string;
   ratingMin: string;
   fileType: string;
+  /** The site the models came from (src/core/model-sources.js: makerworld, printables, …, other, none), or '' for any. */
+  source: string;
   /** Only models the spools on hand can print (the filament check, docs/merge-10.md Phase 4). */
   fitsMyFilament: boolean;
   /** The search query: clauses, AND/OR/NOT, and filters moved into it. */
@@ -77,6 +79,19 @@ export const SORT_OPTIONS: [string, string][] = [
 ];
 export const DEFAULT_SORT = 'date-desc';
 
+/** The Source filter's values (src/core/model-sources.js SOURCE_IDS) and their names. */
+export const SOURCE_LABELS: Record<string, string> = {
+  makerworld: 'MakerWorld',
+  printables: 'Printables',
+  thingiverse: 'Thingiverse',
+  brickforge: 'BrickForge',
+  other: 'Other sites',
+  none: 'No source'
+};
+
+/** A Source filter value's name ("makerworld" → "MakerWorld"). */
+export const sourceLabel = (value: string) => SOURCE_LABELS[value] || value;
+
 export function emptyFilterState(): FilterState {
   return {
     designer: [],
@@ -90,6 +105,7 @@ export function emptyFilterState(): FilterState {
     rating: 'all',
     ratingMin: 'all',
     fileType: '',
+    source: '',
     fitsMyFilament: false,
     tokens: [],
     awaiting: false,
@@ -216,6 +232,7 @@ export function serverFilters(state: FilterState): ServerFilters {
     searchInverted: state.inverted.search,
     directory: state.directory || undefined
   };
+  if (state.source) filters.source = state.source;
   if (state.fitsMyFilament) filters.fitsMyFilament = true;
   const add = (kind: MultiKind, key: string, combineKey: string) => {
     const { values, combine } = effective(state, kind);
@@ -269,7 +286,7 @@ export function payloadIsFiltered(f: ServerFilters | null | undefined): boolean 
   if (Array.isArray(f.tags) ? f.tags.length : f.tag) return true;
   if (f.printed) return true;
   for (const key of ['isNew', 'favorite', 'rating', 'ratingMin']) if (f[key] && f[key] !== 'all') return true;
-  if (f.fileType || f.directory || f.dateAdded || f.fitsMyFilament) return true;
+  if (f.fileType || f.source || f.directory || f.dateAdded || f.fitsMyFilament) return true;
   if (Array.isArray(f.searchTokens) && f.searchTokens.length) return true;
   if (Array.isArray(f.searchClauses) && f.searchClauses.length) return true;
   return !!(f.search && String(f.search).trim());
@@ -302,6 +319,7 @@ export function describePayload(f: ServerFilters | null | undefined, labels: Lab
   if (f.rating && f.rating !== 'all') parts.push(f.rating === 'unrated' ? 'Unrated' : `Rating ${f.rating}`);
   if (f.ratingMin && f.ratingMin !== 'all') parts.push(`Rating ≥ ${f.ratingMin}`);
   if (f.fileType) parts.push(`Type: ${f.fileType}`);
+  if (f.source) parts.push(`Source: ${sourceLabel(String(f.source))}`);
   if (f.fitsMyFilament) parts.push('Fits my filament');
   if (f.directory) {
     const bits = String(f.directory).split(/[/\\]/).filter(Boolean);
@@ -383,6 +401,7 @@ export type ChipRemove =
   | { type: 'multi'; kind: 'designer' | 'license' | 'title' }
   | { type: 'single'; key: 'printed' | 'isNew' | 'favorite' | 'rating' | 'ratingMin' | 'fileType' }
   | { type: 'directory' }
+  | { type: 'source' }
   | { type: 'fits' };
 
 export type StripItem =
@@ -415,6 +434,7 @@ export function filterStrip(state: FilterState, labels: Labels): FilterStrip {
     single('ratingMin') ||
     state.tags.length ||
     state.fileType ||
+    state.source ||
     state.fitsMyFilament ||
     queryActive ||
     state.directory ||
@@ -492,6 +512,7 @@ export function filterStrip(state: FilterState, labels: Labels): FilterStrip {
   if (single('rating')) plain('rating', `Rating: ${state.rating === 'unrated' ? 'Unrated' : `${state.rating} star${state.rating === '1' ? '' : 's'}`}`);
   if (single('ratingMin')) plain('ratingMin', `Min rating: ${state.ratingMin}+`);
   if (state.fileType) plain('fileType', `Type: ${state.fileType}`);
+  if (state.source) chips.push({ kind: 'chip', className: '', text: `Source: ${sourceLabel(state.source)}`, inverted: false, remove: { type: 'source' } });
   if (state.directory) chips.push({ kind: 'chip', className: '', text: `Directory: ${state.directory}`, inverted: false, remove: { type: 'directory' } });
   if (state.fitsMyFilament) chips.push({ kind: 'chip', className: '', text: 'Fits my filament', inverted: false, remove: { type: 'fits' } });
   return { active, chain, chips };
@@ -654,6 +675,7 @@ export type SavedSearch = Pick<
   | 'rating'
   | 'ratingMin'
   | 'fileType'
+  | 'source'
   | 'tokens'
   | 'inverted'
   | 'directory'
@@ -673,6 +695,7 @@ export function savedSearch(state: FilterState): SavedSearch {
     rating: state.rating,
     ratingMin: state.ratingMin,
     fileType: state.fileType,
+    source: state.source,
     fitsMyFilament: state.fitsMyFilament,
     tokens: normalizeTokens(state.tokens),
     inverted: { ...state.inverted },
@@ -716,6 +739,7 @@ export function restoredState(state: FilterState, saved: unknown): FilterState {
     rating: text(s.rating, base.rating),
     ratingMin: text(s.ratingMin, base.ratingMin),
     fileType: text(s.fileType, base.fileType),
+    source: text(s.source, ''),
     fitsMyFilament: s.fitsMyFilament === true,
     tokens: Array.isArray(s.tokens) ? normalizeTokens((s.tokens as SearchToken[]).map(titleToken)) : [],
     inverted: { ...base.inverted, ...inverted },
