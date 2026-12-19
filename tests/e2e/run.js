@@ -1155,9 +1155,23 @@ async function browserChecks(base, wsUrl, session) {
     check('the top bar has Add New Model next to the search box', await page.isVisible('.jp-topbar #jp-topbar-add-button'));
     await page.click('#jp-topbar-add-button');
     check(
-      'Add New Model offers Upload and Add Links',
-      (await page.locator('.jp-topbar [role=menu] [role=menuitem]').allTextContents()).map((t) => t.trim()).join('|') === 'Upload|Add Links'
+      'Add New Model offers Upload, Add Links and Add LEGO Set',
+      (await page.locator('.jp-topbar [role=menu] [role=menuitem]').allTextContents()).map((t) => t.trim()).join('|') === 'Upload|Add Links|Add LEGO Set'
     );
+    // Add LEGO Set (BrickForge): something that is not a set number is caught before asking BrickForge.
+    await page.locator('.jp-topbar [role=menu] [role=menuitem]', { hasText: 'Add LEGO Set' }).click();
+    await page.waitForSelector('#jp-lego-dialog[open] #jp-lego-set', { timeout: 5000 });
+    await page.fill('#jp-lego-set', 'not a set');
+    check(
+      'Add LEGO Set says when the text is not a set number',
+      await page
+        .waitForSelector('#jp-lego-error', { timeout: 5000 })
+        .then(async (el) => /Not a LEGO set number/.test((await el.textContent()) || ''))
+        .catch(() => false)
+    );
+    check('Add LEGO Set cannot start without a set', await page.isDisabled('#jp-lego-start'));
+    await page.click('#jp-lego-close');
+    await page.waitForSelector('#jp-lego-dialog[open]', { state: 'detached', timeout: 5000 }).catch(() => {});
     await page.keyboard.press('Escape');
     // Home dashboard (React, src/web/pages/HomeDashboard.tsx): the app opens on it, above the library.
     const libraryTotal = (await invoke(base, session, 'get-library-counts')).result || {};

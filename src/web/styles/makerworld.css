@@ -566,3 +566,68 @@
   gap: var(--jp-space-3);
   margin-top: var(--jp-space-2);
 }
+
+/* Add LEGO Set (links/BrickForgeDialog.tsx). */
+.jp-lego .jp-input {
+  width: 100%;
+}
+.jp-lego__looking,
+.jp-lego__status {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-2);
+}
+.jp-lego__status.is-error {
+  color: var(--jp-danger-text);
+}
+.jp-lego__set {
+  display: flex;
+  align-items: center;
+  gap: var(--jp-space-3);
+  margin: var(--jp-space-3) 0;
+  padding: var(--jp-space-3);
+  border: 1px solid var(--jp-border);
+  border-radius: var(--jp-radius-md);
+}
+.jp-lego__image {
+  width: 96px;
+  height: 72px;
+  object-fit: contain;
+  flex: none;
+  background: #fff;
+  border-radius: 6px;
+}
+.jp-lego__about {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.jp-lego__name {
+  color: var(--jp-text);
+}
+.jp-lego__existing {
+  color: var(--jp-accent);
+}
+.jp-lego__choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.jp-lego__choice {
+  align-items: flex-start;
+  padding: 6px 0;
+}
+.jp-lego__choice input {
+  margin-top: 3px;
+}
+.jp-lego__missing {
+  margin: 0 0 var(--jp-space-2) 24px;
+}
+.jp-lego__missing p {
+  word-break: break-word;
+}
+.jp-lego__format {
+  margin-top: var(--jp-space-3);
+}

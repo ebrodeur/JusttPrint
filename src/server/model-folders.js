@@ -802,6 +802,7 @@ module.exports = {
   onlyCoverSql,
   ownPictures,
   pathsMoved,
+  putFirst,
   reapplyAllCovers,
   relinkMoved,
   renameFolder,

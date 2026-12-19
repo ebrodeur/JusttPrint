@@ -69,6 +69,7 @@ import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { UsersDialog } from './UsersDialog';
 import { UploadDialog, UploadDropZone } from './upload/UploadDialog';
 import { LinkImportDialog } from './links/LinkImportDialog';
+import { BrickForgeDialog } from './links/BrickForgeDialog';
 import { ThingiverseSettingsDialog } from './links/ThingiverseSettingsDialog';
 import { SiteFilesDownloadDialog } from './links/SiteFilesDownloadDialog';
 import { MakerWorldDownloadDialog } from './makerworld/MakerWorldDownloadDialog';
@@ -106,6 +107,7 @@ function Screens() {
       <UploadDialog />
       <UploadDropZone />
       <LinkImportDialog />
+      <BrickForgeDialog />
       <MakerWorldDownloadDialog />
       <DownloadCheckDialog />
       <MouseClicksDialog />

@@ -6,6 +6,7 @@ require('./alerts');
 require('./categories');
 require('./collections');
 require('./backup');
+require('./brickforge');
 require('./context-menu');
 require('./context-menu-generate-tags');
 require('./context-menu-pull-metadata');

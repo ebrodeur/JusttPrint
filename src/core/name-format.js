@@ -16,7 +16,13 @@ const { safeStem } = require('./makerworld');
 
 const DEFAULT_FOLDER_FORMAT = '{Title}';
 
-const SITE_LABELS = { printables: 'Printables', thingiverse: 'Thingiverse', makerworld: 'MakerWorld' };
+const SITE_LABELS = {
+  printables: 'Printables',
+  thingiverse: 'Thingiverse',
+  makerworld: 'MakerWorld',
+  brickforge: 'BrickForge',
+  'brickforge-parts': 'BrickForge Parts'
+};
 
 /**
  * Token name → [description, value(details, ctx)].

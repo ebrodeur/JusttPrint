@@ -91,6 +91,11 @@ const ACTIONS = {
   'thingiverse-token-status': [],
   'set-thingiverse-token': ['string'],
 
+  // LEGO sets from BrickForge (ipc/brickforge.js)
+  'brickforge-look-up': ['string'],
+  'brickforge-import': ['object'],
+  'brickforge-stop': ['object'],
+
   // MakerWorld details, sign-in and downloads (ipc/makerworld.js)
   'get-site-details': ['string', 'boolean?'],
   'makerworld-account-status': [],
@@ -578,6 +583,9 @@ const EDITOR_ACTIONS = new Set([
   'check-model-links',
   'list-model-links',
   'import-model-link',
+  'brickforge-look-up',
+  'brickforge-import',
+  'brickforge-stop',
   'list-site-files',
   'site-download-files',
   'check-site-downloads',

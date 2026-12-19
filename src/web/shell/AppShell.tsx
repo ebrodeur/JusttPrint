@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Blocks,
   Camera,
   ChevronDown,
   CircleUserRound,
@@ -167,14 +168,15 @@ function TopBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean })
           align="start"
           items={[
             { id: 'upload', label: 'Upload', icon: Upload, onSelect: () => window.openUpload?.() },
-            { id: 'links', label: 'Add Links', icon: Link2, onSelect: () => window.openLinkImport?.() }
+            { id: 'links', label: 'Add Links', icon: Link2, onSelect: () => window.openLinkImport?.() },
+            { id: 'lego', label: 'Add LEGO Set', icon: Blocks, onSelect: () => window.openBrickForge?.() }
           ]}
           trigger={(props) => (
             <button
               type="button"
               id="jp-topbar-add-button"
               className="jp-btn jp-btn--secondary jp-btn--md jp-topbar__links"
-              title="Upload model files, or add models from Printables, Thingiverse or MakerWorld links"
+              title="Upload model files, add models from Printables, Thingiverse or MakerWorld links, or add a LEGO set from BrickForge"
               {...props}
             >
               <Plus size={16} aria-hidden="true" />

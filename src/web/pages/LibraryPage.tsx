@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Blocks,
   CheckSquare,
   ChevronDown,
   FilterX,
@@ -290,6 +291,17 @@ export function LibraryHeader() {
                 title="Add models from Printables, Thingiverse or MakerWorld links"
               >
                 Add Links
+              </Button>
+            )}
+            {canUpload && (
+              <Button
+                icon={Blocks}
+                id="jp-lego-button"
+                className="jp-library-header__add"
+                onClick={() => window.openBrickForge?.()}
+                title="Add a LEGO set's printable pieces from BrickForge"
+              >
+                Add LEGO Set
               </Button>
             )}
             {canUpload && editing && (

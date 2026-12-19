@@ -357,6 +357,22 @@ If a site does not answer, the model is still added with a name from the link an
 
 For MakerWorld links, the same option downloads the model's print profiles, each as a 3MF (its parts, ready for the slicer); a model with several profiles lists them, all ticked, so you can leave some out. The first time, JusttPrint asks you to sign in to MakerWorld. If a model cannot be downloaded, it is added as an online model and the list says why. When MakerWorld or Thingiverse is not set up yet, the dialog says what to do and has a button to the place in Settings.
 
+## Adding LEGO sets from BrickForge
+
+[BrickForge](https://brickforge.xyz) makes a LEGO set's pieces into printable files on request. Editors and admins can download a set straight into the library.
+
+1. Click **Add New Model** in the top bar, then **Add LEGO Set** (or **Add LEGO Set** in the library's header).
+2. Type the set number (`10281` or `10281-1`), or paste the set's page on Rebrickable, Brickset or LEGO.com. The set's photo, name and piece count show, and whether it is in your library already.
+3. Choose where the pieces come from:
+   - **BrickForge converter**: every piece, converted from the LDraw parts library and repaired for printing. The set waits in BrickForge's queue for a few minutes (the dialog says its place); a piece that cannot be converted is marked red in the parts list.
+   - **BrickForge Parts Library**: only pieces BrickForge's maker modeled by hand for printing. The dialog says how many of the set's part types it has, and lists the missing ones; minifigures and stickers are not included. Sets the library has finished download at once.
+4. Choose the files: **3MF for Bambu Studio** (plates of up to 40 pieces, grouped by color), **3MF for Orca Slicer** (converter only) or **STL files only**.
+5. Click **Add Set**.
+
+The set goes into a folder of its own in the **Upload folder**, named with your download folder format (`[BrickForge] LEGO [10281-1] Bonsai Tree`; the Parts Library's are `[BrickForge Parts] …`). The 3MF projects become one model, titled with the set's number and name, with the others as its parts; its designer is LEGO, its source the BrickForge link, its picture the set's photo, and its description says what was converted. The parts list spreadsheet is under **Other Files**, and with 3MF projects the ZIP with every piece as an STL, by color, is there too. With **STL files only**, the STL files are unpacked with their color folders, the first is the model and the rest its parts (a big set has hundreds). Files keep BrickForge's names.
+
+Closing the browser tab does not stop a download (it shows in the sidebar, above **Library Storage**); **Stop** does, and cancels the request at BrickForge. A set already in your library from the same source can be downloaded again (**Download Again**, for example in another format): the files go into the same folder, and the ones already there are kept.
+
 ## MakerWorld, Printables and Thingiverse models
 
 A model added from a link, or any model whose **Source** is a MakerWorld, Printables or Thingiverse link, has a section named after the site in its details. Printables and Thingiverse models show the model's details, its popularity (likes, downloads, makes, collections, comments, remixes and, on Printables, the rating), what it is a remix of, Printables' print settings (with the printer it was printed on), and the video; the site's files are in the model's **Files** list, with **Download Files…** to tick and download them. Printables also has the model page as a PDF, and says for each G-code file what it was sliced for: printer, material, layer height, nozzle, print time and filament. Thingiverse lists its files, tags, categories and remix sources only with an API token (**Settings → Integrations → Thingiverse**); without one you get the details its model page shows. If Thingiverse refuses requests for a while (a Cloudflare browser check), the section says so and keeps the details it had. MakerWorld models have the most:
