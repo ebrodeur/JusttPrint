@@ -179,13 +179,16 @@ async function start() {
       .catch((error) => console.error('[MakerWorld] Could not rename older downloads:', error));
   }, 20000).unref?.();
   // Once, a little later: 3MF models lose the slicer's helper images earlier versions kept as
-  // pictures (flat red object maps), and get back their descriptions' paragraphs and lists.
+  // pictures (flat red object maps), and get back their descriptions' paragraphs and lists,
+  // without MakerWorld's Boost Me box.
   setTimeout(() => {
     require('../core/three-mf-helper-images')
       .removeHelperPictures()
       .catch((error) => console.error('[Thumbnails] Could not remove 3MF helper images:', error))
       .then(() => require('../core/three-mf').upgradeDescriptions())
-      .catch((error) => console.error('[3MF] Could not restore model descriptions:', error));
+      .catch((error) => console.error('[3MF] Could not restore model descriptions:', error))
+      .then(() => require('../core/three-mf').removeBoostText())
+      .catch((error) => console.error("[3MF] Could not remove MakerWorld's Boost Me text:", error));
   }, 30000).unref?.();
   startServerStlHomeScans();
   startWatching().catch((error) => console.error('[Watch] Could not start folder watching:', error));

@@ -33,6 +33,7 @@ Name the folders of your downloads the way you want, keep MakerWorld's own file 
 - **The tick box is ticked only while choosing several.** The model shown in the details is marked by its outline; the tick box at the top left fills in only when you choose models with **Select** or Ctrl/Cmd-click. **Open** (top right) opens the model's page and a double-click opens the 3D preview, as before.
 - **Descriptions keep their paragraphs, headings, lists and links.** A MakerWorld model's description (from its 3MF or from the site) showed as one long run-on block; it is now kept as formatted text. Models already in the library get theirs back once, a little after the update starts (a description you edited is left alone); site descriptions update the next time the site's details are fetched (within a day, or with the refresh button).
 - **No more flat red pictures from 3MF files.** Bambu Studio keeps helper images in each sliced 3MF (each part filled with one flat color, for clicking parts, plus top views and unlit copies), and they were added to the model's pictures. They are left out now, and copies already stored are removed once after the update; site photos are never touched.
+- **No more "Boost Me" text in MakerWorld descriptions.** MakerWorld's tip box ("Boost Me" and the designer's request for a boost) came through as the first line of the description. It is left out now, and taken out once of descriptions already saved, a little after the update starts; the rest of a description is not changed.
 
 ## [10.22.0] - 2026-11-30
 

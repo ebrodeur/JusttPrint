@@ -3,7 +3,7 @@
 const database = require('./database');
 const fs = require('fs');
 const { parseZipPath } = require('./library-paths');
-const { htmlToMarkdown } = require('./html-markdown');
+const { htmlToMarkdown, boostTexts, withoutBoostTexts } = require('./html-markdown');
 const { extractModelFromZip, find3dModelZipEntry, isLikelyValidZipBuffer, isMacOsResourceForkEntry, openZip } = require('./zip-entries');
 
 // Helper function to clean HTML entities and special characters from description text
@@ -179,6 +179,44 @@ async function upgradeDescriptions({ force = false } = {}) {
   return changed;
 }
 
+const BOOST_KEY = 'threeMfDescriptionsBoostRemoved';
+
+/**
+ * Once: 3MF models whose description still holds MakerWorld's "Boost Me" tip box as text (saved
+ * by earlier versions) lose it, read from the file so only that text comes out. The rest of the
+ * description, edited or not, stays as it is. Returns how many changed.
+ */
+async function removeBoostText({ force = false } = {}) {
+  const db = database.db;
+  const done = db.prepare('SELECT value FROM settings WHERE key = ?').get(BOOST_KEY);
+  if (!force && done && done.value === '1') return 0;
+  const rows = db
+    .prepare("SELECT id, filePath, description FROM models WHERE lower(filePath) LIKE '%.3mf' AND instr(filePath, '::') = 0 AND description LIKE '%Boost Me%'")
+    .all();
+  const save = db.prepare('UPDATE models SET description = ? WHERE id = ?');
+  let changed = 0;
+  for (const row of rows) {
+    let raw = null;
+    try {
+      const data = await fs.promises.readFile(row.filePath);
+      if (!isLikelyValidZipBuffer(data)) continue;
+      const entry = find3dModelZipEntry(openZip(data));
+      if (entry && !entry.dir) raw = rawDescriptionOf(entry.read('string'));
+    } catch (_) {
+      continue;
+    }
+    const texts = raw ? boostTexts(raw) : [];
+    if (!texts.length) continue;
+    const description = withoutBoostTexts(row.description, texts);
+    if (description === row.description) continue;
+    save.run(description || null, row.id);
+    changed += 1;
+  }
+  db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(BOOST_KEY, '1');
+  if (changed) console.log(`[3MF] Took MakerWorld's Boost Me box out of ${changed} model description(s).`);
+  return changed;
+}
+
 // Helper function to extract metadata from a 3MF file
 async function extract3MFMetadata(filePath) {
   try {
@@ -254,4 +292,12 @@ async function extract3MFMetadata(filePath) {
   }
 }
 
-module.exports = { cleanDescriptionText, extract3MFMetadata, filter3MFMetadataBySettings, parse3MFModelXML, rawDescriptionOf, upgradeDescriptions };
+module.exports = {
+  cleanDescriptionText,
+  extract3MFMetadata,
+  filter3MFMetadataBySettings,
+  parse3MFModelXML,
+  rawDescriptionOf,
+  removeBoostText,
+  upgradeDescriptions
+};

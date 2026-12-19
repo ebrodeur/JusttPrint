@@ -10,6 +10,9 @@
 
 const MAX_CHARS = 50000;
 
+/** MakerWorld's tip box in a description (`<boostme><boosttitle>Boost Me</boosttitle>…`). */
+const BOOST_BOX = /<boostme\b[\s\S]*?<\/boostme>/gi;
+
 const decodeEntities = (text) =>
   String(text || '')
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => safeCodePoint(parseInt(hex, 16)))
@@ -98,6 +101,8 @@ function htmlToMarkdown(input, { max = MAX_CHARS } = {}) {
   let html = source
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style|iframe|noscript|svg|video|audio)\b[\s\S]*?<\/\1>/gi, '')
+    // MakerWorld's "Boost Me" tip box: the site's button, not part of the model's description.
+    .replace(BOOST_BOX, '')
     // White space in HTML is not layout: line breaks come from the tags.
     .replace(/\s+/g, ' ');
   html = html
@@ -132,4 +137,21 @@ function htmlToMarkdown(input, { max = MAX_CHARS } = {}) {
     .slice(0, max);
 }
 
-module.exports = { htmlToMarkdown, decodeLayers, MAX_CHARS };
+/**
+ * What each Boost Me box in a description's HTML became in descriptions saved by earlier versions,
+ * which kept it as text ("Boost MeToss Me a Boost…").
+ */
+function boostTexts(input) {
+  const boxes = decodeLayers(input).match(BOOST_BOX) || [];
+  return boxes.map((box) => htmlToMarkdown(`<p>${box.replace(/^<boostme\b[^>]*>|<\/boostme>$/gi, '')}</p>`)).filter(Boolean);
+}
+
+/** A saved description without those Boost Me texts (unchanged if it holds none). */
+function withoutBoostTexts(description, texts) {
+  const text = String(description || '');
+  let out = text;
+  for (const boost of texts) out = out.split(boost).join('');
+  return out === text ? text : out.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+module.exports = { htmlToMarkdown, decodeLayers, boostTexts, withoutBoostTexts, BOOST_BOX, MAX_CHARS };
