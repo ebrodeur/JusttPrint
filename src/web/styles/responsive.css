@@ -300,9 +300,10 @@
   .jp-library-header__count {
     margin-right: auto;
   }
-  /* One row: the title and count, then the actions as icons (their names in the tooltips). */
+  /* The title and count, then the actions as icons (their names in the tooltips). The actions
+     drop to a row of their own when both don't fit, so they never cover the title (fork). */
   .jp-library-header__heading {
-    flex-wrap: nowrap;
+    gap: var(--jp-space-2);
     margin-bottom: var(--jp-space-3);
   }
   .jp-library-header__heading .jp-library-header__title {
@@ -310,7 +311,6 @@
     min-width: 0;
   }
   .jp-library-header__actions {
-    flex-wrap: nowrap;
     gap: var(--jp-space-1);
   }
   .jp-library-header__actions .jp-btn {
