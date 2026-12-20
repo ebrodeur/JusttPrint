@@ -18,6 +18,7 @@ require('./filamenthub');
 require('./home-assistant');
 require('./community-catalog');
 require('./folders');
+require('./grab');
 require('./model-folders');
 require('./versions');
 require('./hashes');

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>JusttPrint Grab</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon-48.png" alt="" />
+      <div>
+        <h1>JusttPrint Grab</h1>
+        <p id="state" class="muted">Not connected</p>
+      </div>
+    </header>
+
+    <section>
+      <label for="server">JusttPrint's address</label>
+      <input id="server" type="url" placeholder="http://192.168.1.10:5000" autocomplete="off" />
+      <p class="hint">As you open JusttPrint in this browser.</p>
+      <label for="key">API key</label>
+      <input id="key" type="password" placeholder="jpk_…" autocomplete="off" />
+      <p class="hint">In JusttPrint: Settings → Authentication → API keys. Make one with the Editor role, so Grab can add models and files.</p>
+      <div class="row">
+        <button id="connect" class="primary">Connect</button>
+        <button id="disconnect" class="secondary" hidden>Disconnect</button>
+      </div>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section>
+      <label class="check"><input id="grab" type="checkbox" checked /> Send the files I download on MakerWorld, Printables and Thingiverse to the model in JusttPrint</label>
+      <p class="hint">Your browser's download stays in your Downloads folder too.</p>
+    </section>
+
+    <section>
+      <h2>Recent</h2>
+      <ul id="recent" class="muted"><li>Nothing sent yet.</li></ul>
+    </section>
+    <script src="popup.js"></script>
+  </body>
+</html>

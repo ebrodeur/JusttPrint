@@ -5459,6 +5459,48 @@ async function browserChecks(base, wsUrl, session) {
         .then((el) => el.textContent())
         .catch(() => '');
       check('a new API key is shown once in the dialog', /^jpk_/.test(token || ''), token);
+      // JusttPrint Grab (fork; extension/): a browser extension calls with an API key from its own origin.
+      const grabKey = (await invoke(base, session, 'create-my-api-key', [{ name: 'E2E Grab', role: 'editor' }])).result || {};
+      const grabCall = (origin, withKey = true) =>
+        fetch(`${base}/api/actions/grab-page`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin, ...(withKey ? { authorization: `Bearer ${grabKey.token}` } : {}) },
+          body: JSON.stringify({ args: ['https://www.printables.com/model/1839122-laptop-stand'] })
+        });
+      const fromExtension = await grabCall('chrome-extension://abcdefghijklmnopabcdefghijklmnop');
+      const extensionAnswer = await fromExtension.json().catch(() => ({}));
+      const fromSite = await grabCall('https://evil.example');
+      const extensionNoKey = await grabCall('chrome-extension://abcdefghijklmnopabcdefghijklmnop', false);
+      const grabZip = await fetch(`${base}/api/grab/extension.zip`, { headers: { cookie: session.cookie || '' } }).catch(() => null);
+      const grabZipBytes = grabZip && grabZip.ok ? Buffer.from(await grabZip.arrayBuffer()) : Buffer.alloc(0);
+      const { unzipSync: unzipGrab, strFromU8 } = require('fflate');
+      let grabFiles = {};
+      try {
+        grabFiles = unzipGrab(new Uint8Array(grabZipBytes));
+      } catch (_) {
+        grabFiles = {};
+      }
+      const grabConfig = grabFiles['JusttPrint Grab/config.json'] ? JSON.parse(strFromU8(grabFiles['JusttPrint Grab/config.json'])) : {};
+      check(
+        'JusttPrint Grab: an extension with an API key may call JusttPrint, a site may not, and its zip knows this address',
+        fromExtension.status === 200 &&
+          extensionAnswer.result?.site === 'printables' &&
+          fromSite.status === 403 &&
+          [401, 403].includes(extensionNoKey.status) &&
+          !!grabFiles['JusttPrint Grab/manifest.json'] &&
+          !!grabFiles['JusttPrint Grab/background.js'] &&
+          grabConfig.server === new URL(base).origin,
+        JSON.stringify({
+          extension: fromExtension.status,
+          extensionAnswer,
+          site: fromSite.status,
+          noKey: extensionNoKey.status,
+          zip: grabZip && grabZip.status,
+          files: Object.keys(grabFiles).length,
+          grabConfig
+        })
+      );
+      if (grabKey.key) await invoke(base, session, 'delete-my-api-key', [grabKey.key.id]);
       const keys = (await invoke(base, session, 'list-my-api-keys')).result || [];
       for (const key of keys.filter((k) => k.name === 'E2E dialog key')) await invoke(base, session, 'delete-my-api-key', [key.id]);
       await page.click('#sign-in-security-dialog button:has-text("Close")').catch(() => {});

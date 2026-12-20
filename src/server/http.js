@@ -250,6 +250,8 @@ function startHttpServer(port = 5000, localhostOnly = false, options = {}) {
   registerLibraryFileRoutes(expressApp);
 
   registerHelperBundleRoute(expressApp, appDir);
+  // JusttPrint Grab, the browser extension, as a zip (grab-extension.js; fork).
+  require('./grab-extension').registerGrabExtensionRoute(expressApp, appDir);
 
   // Other page paths get the page too (SPA routing).
   expressApp.get('*', (req, res) => {

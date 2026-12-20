@@ -44,6 +44,7 @@ import {
   type LucideIcon,
   Package,
   Printer,
+  Puzzle,
   RefreshCw,
   RotateCcw,
   Scan,
@@ -486,6 +487,15 @@ export const SETTINGS: SettingsGroup[] = [
         icon: Globe,
         run: open('openMakerWorldSettings'),
         embed: { dialog: 'makerworld-settings-dialog', open: 'openMakerWorldSettings' }
+      },
+      {
+        id: 'grab-extension',
+        label: 'Browser extension',
+        description: 'JusttPrint Grab: add MakerWorld, Printables and Thingiverse models from their pages, and send the files you download there to the model.',
+        icon: Puzzle,
+        run: open('openGrabExtension'),
+        embed: { dialog: 'grab-extension-dialog', open: 'openGrabExtension' },
+        role: 'editor'
       },
       {
         id: 'mcp',

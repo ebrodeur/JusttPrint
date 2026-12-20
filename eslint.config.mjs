@@ -78,6 +78,17 @@ export default [
     rules
   },
   {
+    // JusttPrint Grab, the browser extension (fork): plain scripts for Chrome, no bundler.
+    // sites.js is also required by the tests, hence `module`.
+    files: ['extension/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: 'script',
+      globals: { ...globals.browser, ...globals.serviceworker, chrome: 'readonly', module: 'readonly' }
+    },
+    rules
+  },
+  {
     files: ['*.mjs', 'scripts/**/*.mjs', 'src/**/*.mjs'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.node },
     rules

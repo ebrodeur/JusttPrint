@@ -7,6 +7,7 @@ import { AlertsSettingsDialog } from './filament/AlertsSettingsDialog';
 import { FilamentSettingsDialog } from './filament/FilamentSettingsDialog';
 import { MyAlertsDialog } from './MyAlertsDialog';
 import { HomeAssistantDialog } from './HomeAssistantDialog';
+import { GrabExtensionDialog } from './GrabExtensionDialog';
 import { SignInSecurityDialog } from './SignInSecurityDialog';
 import { CatalogSourcesDialog } from './filament/CatalogSourcesDialog';
 import { AiTagRunDialog } from './tags/AiTagRunDialog';
@@ -150,6 +151,7 @@ function Screens() {
       <FilamentSettingsDialog />
       <MyAlertsDialog />
       <HomeAssistantDialog />
+      <GrabExtensionDialog />
       <SignInSecurityDialog />
       <CatalogSourcesDialog />
       <FilamentHubImportDialog />

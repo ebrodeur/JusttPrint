@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "JusttPrint Grab",
+  "short_name": "Grab",
+  "version": "0.1.0",
+  "description": "Add MakerWorld, Printables and Thingiverse models to your JusttPrint library, and send the files you download there to the model.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "JusttPrint Grab",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_ui": {
+    "page": "popup.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["storage", "downloads"],
+  "host_permissions": [
+    "https://makerworld.com/*",
+    "https://*.makerworld.com/*",
+    "https://*.bblmw.com/*",
+    "https://*.bambulab.com/*",
+    "https://*.amazonaws.com/*",
+    "https://*.aliyuncs.com/*",
+    "https://*.cloudfront.net/*",
+    "https://www.printables.com/*",
+    "https://*.printables.com/*",
+    "https://www.thingiverse.com/*",
+    "https://*.thingiverse.com/*"
+  ],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://makerworld.com/*", "https://www.printables.com/*", "https://www.thingiverse.com/*"],
+      "js": ["sites.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/icon-48.png"],
+      "matches": ["https://makerworld.com/*", "https://www.printables.com/*", "https://www.thingiverse.com/*"]
+    }
+  ]
+}

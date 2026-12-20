@@ -116,6 +116,9 @@ const ACTIONS = {
   'makerworld-check-folder': ['string'],
   'makerworld-prepare-folder': ['object'],
   'makerworld-add-files': ['object'],
+  // JusttPrint Grab, the browser extension (fork; grab.js).
+  'grab-page': ['string'],
+  'grab-file': ['object'],
 
   // Scanning and library folders
   'load-directory': [],
@@ -432,6 +435,7 @@ const ACTIONS = {
 
 /** Actions that only read: every logged-in user. */
 const VIEWER_ACTIONS = new Set([
+  'grab-page',
   'translate-notes',
   'search-by-meaning',
   'search-by-photo',
@@ -607,6 +611,7 @@ const EDITOR_ACTIONS = new Set([
   'makerworld-check-folder',
   'makerworld-prepare-folder',
   'makerworld-add-files',
+  'grab-file',
   'browse-folders',
   'scan-directory',
   'remove-missing-models',

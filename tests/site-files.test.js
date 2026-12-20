@@ -293,6 +293,31 @@ async function main() {
     assert.ok(!database.db.prepare('SELECT 1 FROM models WHERE id = ?').get(onlineRow), 'the online model became the files');
   }
 
+  // JusttPrint Grab: a file downloaded on the model's page, fetched by JusttPrint from the site's file server.
+  {
+    const grab = require('../src/server/grab');
+    const grabbed = await grab.grabFile(
+      { pageUrl: PRINTABLES, fileUrl: 'https://files.printables.com/media/prints/1839122/stls/grabbed-part.stl?sig=x', fileName: 'grabbed-part.stl' },
+      { fetchImpl: web }
+    );
+    assert.strictEqual(grabbed.fileName, 'grabbed-part.stl');
+    assert.ok(fs.existsSync(path.join(grabbed.folder, 'grabbed-part.stl')), "into the model's folder");
+    assert.strictEqual(grabbed.page.existing && grabbed.page.existing.online, false, 'the model has files');
+    await assert.rejects(
+      grab.grabFile({ pageUrl: PRINTABLES, fileUrl: 'https://evil.example/x.stl', fileName: 'x.stl' }, { fetchImpl: web }),
+      (error) => error.code === 'FETCH_REFUSED'
+    );
+    const refusing = async () => new Response('no', { status: 403 });
+    await assert.rejects(
+      grab.grabFile({ pageUrl: PRINTABLES, fileUrl: 'https://files.printables.com/media/y.stl', fileName: 'y.stl' }, { fetchImpl: refusing }),
+      (error) => error.code === 'FETCH_REFUSED'
+    );
+    await assert.rejects(
+      grab.grabFile({ pageUrl: 'https://example.com/model/1', fileUrl: 'https://files.printables.com/z.stl' }, { fetchImpl: web }),
+      /Not a MakerWorld/
+    );
+  }
+
   // --- Thingiverse: needs a token ---
   await assert.rejects(siteFiles.listFiles(THINGIVERSE, web), (error) => error.code === 'THINGIVERSE_TOKEN');
   assert.deepStrictEqual(siteFiles.tokenStatus(), { hasToken: false });

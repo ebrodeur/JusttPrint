@@ -841,9 +841,18 @@ function createServerAuth({
     next();
   }
 
+  /**
+   * A browser extension's own request with an API key (JusttPrint Grab; fork): it carries no
+   * cookie, so it cannot be a cross-site forgery, and the key is checked like any other.
+   */
+  function extensionWithKey(req) {
+    const origin = String((req.headers && req.headers.origin) || '');
+    return /^(chrome|moz|safari-web)-extension:\/\//i.test(origin) && !!bearerToken(req) && !req.headers.cookie;
+  }
+
   /** Reject cross-site state-changing requests even when a cookie is present. */
   function rejectForeignOrigins(req, res, next) {
-    if (req.method !== 'GET' && req.method !== 'HEAD' && !originAllowed(req, extraOrigins())) {
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !originAllowed(req, extraOrigins()) && !extensionWithKey(req)) {
       res.status(403).json({ error: 'Cross-site request blocked' });
       return;
     }

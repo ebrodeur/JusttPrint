@@ -633,6 +633,22 @@ Merging works like this. Brands spelled differently (*SUNLU*, *Sunlu*, *Sun-Lu*,
 
 **Settings → Integrations → Home Assistant** (admins) sends your spools to Home Assistant. Enter its address (such as `http://homeassistant.local:8123`) and a long-lived access token (in Home Assistant: your profile → Security → Long-lived access tokens), tick **Send the spools to Home Assistant** and **Save**; **Test** checks both. Each spool on hand becomes a sensor, `sensor.justtprint_spool_<id>`, whose state is the grams left; its attributes have the brand, material, color, percent, place, where it is loaded, whether it is drying and when it runs out. They update after spools change and every hour (**Send now** for at once); the sensors of spools you archive or delete are removed. The token stays on the server.
 
+### Browser extension: JusttPrint Grab
+
+MakerWorld and Printables let only a browser download a model's files. **JusttPrint Grab** is a browser extension (Chrome, Edge, Brave) that works on their model pages and on Thingiverse's:
+
+- A **JusttPrint button** at the bottom right of each model page. Its panel says whether the model is in your library (a ✓ on the button when it has files, a **+** when it is an online model without them), **Add to JusttPrint** adds it, and **Open in JusttPrint** opens it.
+- **Every file you download on a model page goes to that model.** Download as usual, solving any check the site asks for yourself. When the download finishes, Grab hands JusttPrint the file's address and JusttPrint fetches it into the model's folder, as **Upload to Library…** does (a zip is unpacked, an online model becomes the files). If the site will not give JusttPrint the file, Grab fetches it in the browser and uploads it. Your browser's copy stays in your Downloads folder. The panel says when each file arrives; the Grab icon's popup lists the last ones.
+
+**How to set it up:**
+
+1. **Settings → Integrations → Browser extension → Download JusttPrint Grab**, and unzip it somewhere it can stay.
+2. In the browser, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the **JusttPrint Grab** folder.
+3. Make an API key with the **Editor** role: **Settings → Authentication → API keys**.
+4. Click the Grab icon in the toolbar (pin it from the puzzle-piece menu). This JusttPrint's address is filled in: paste the key, click **Connect**, and allow Grab to reach JusttPrint when the browser asks.
+
+The key stays in that browser only; **Disconnect** forgets it. To update Grab, download it again, replace the folder, and click the reload arrow on its card in `chrome://extensions`.
+
 ### MCP server
 
 AI apps (Claude Code, Claude Desktop, Cursor, VS Code and others) can connect to JusttPrint at `http://<docker-host-ip>:5000/mcp` to search the library, edit tags and metadata, log prints, set thumbnails, list and set categories (`list_categories`, `set_model_category`, `categorize_library`), rename models (`rename_model`), change a model's site details (`get_site_details`, `update_site_details`), add models from Printables, Thingiverse and MakerWorld links (`import_model_links`, with an optional library folder to download the files into), and work with your filament: list and weigh spools (`list_spools`, `get_spool`, `weigh_spool`), check a model against your spools (`check_model_filament`), list what you can print now or on one printer without swapping spools (`what_can_i_print`), see the reorder list (`get_reorder_list`), see and add to the queue (`get_print_queue`, `add_to_queue`), get filament used and its cost (`get_filament_stats`), and log a print with the spools it used (`log_print_event` with `spools`). **Settings → Integrations → MCP Server** shows the setup for the app you pick, with the address and API token filled in. Anyone with the token can read and change your library.
