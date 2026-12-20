@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { ChevronRight, HelpCircle } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { cx } from '../components/Button';
-import { HELP, itemsFor, settingsFor, type SettingsGroup, type SettingsItem } from '../shell/nav';
+import { settingsGroups, settingsView, type SettingsItem } from '../shell/nav';
 import { navigate } from '../shell/routes';
 import { Tabs } from '../components/Tabs';
 import { useCurrentUser } from '../session';
@@ -37,18 +37,7 @@ function EmbeddedSetting({ item }: { item: SettingsItem }) {
   );
 }
 
-/**
- * Which tab an address opens (#/settings/<group>, or #/settings/<form or item> inside one) and,
- * in a tab with several forms, which form: { group, form }.
- */
-export function settingsView(groups: SettingsGroup[], section: string): { group: string; form: string | null } {
-  const byGroup = groups.find((group) => group.id === section);
-  const holder = byGroup || groups.find((group) => group.items.some((item) => item.id === section)) || groups[0];
-  if (!holder) return { group: '', form: null };
-  const forms = holder.items.filter((item) => item.embed);
-  const named = forms.find((item) => item.id === section);
-  return { group: holder.id, form: named ? named.id : forms[0]?.id || null };
-}
+export { settingsView };
 
 /**
  * Settings (spec §47) in tabs: one group at a time (General, Appearance, Library, …), chosen on
@@ -62,10 +51,7 @@ export function SettingsPage({ section }: { section: string }) {
   const user = useCurrentUser();
   // Viewers and editors see only what their role can use (settings change the whole server).
   // Help is the last tab, for everyone (#/help opens it).
-  const groups = useMemo(
-    () => [...settingsFor(user?.role), { id: 'help', label: 'Help', icon: HelpCircle, items: itemsFor(HELP, user?.role, 'viewer') }],
-    [user?.role]
-  );
+  const groups = useMemo(() => settingsGroups(user?.role), [user?.role]);
   const view = settingsView(groups, section);
   const group = groups.find((g) => g.id === view.group);
   const forms = group ? group.items.filter((item) => item.embed) : [];

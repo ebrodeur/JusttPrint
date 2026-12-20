@@ -7,6 +7,7 @@ import { AlertsSettingsDialog } from './filament/AlertsSettingsDialog';
 import { FilamentSettingsDialog } from './filament/FilamentSettingsDialog';
 import { MyAlertsDialog } from './MyAlertsDialog';
 import { HomeAssistantDialog } from './HomeAssistantDialog';
+import { BambuddySettingsDialog } from './bambuddy/BambuddySettingsDialog';
 import { GrabExtensionDialog } from './GrabExtensionDialog';
 import { SignInSecurityDialog } from './SignInSecurityDialog';
 import { CatalogSourcesDialog } from './filament/CatalogSourcesDialog';
@@ -151,6 +152,7 @@ function Screens() {
       <FilamentSettingsDialog />
       <MyAlertsDialog />
       <HomeAssistantDialog />
+      <BambuddySettingsDialog />
       <GrabExtensionDialog />
       <SignInSecurityDialog />
       <CatalogSourcesDialog />

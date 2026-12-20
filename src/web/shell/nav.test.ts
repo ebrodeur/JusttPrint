@@ -71,7 +71,14 @@ describe('roles', () => {
       'Printers',
       'Statistics',
       'Settings',
-      'History'
+      // Settings unfolds into its groups (fork), then History and Help.
+      'Appearance',
+      'Library',
+      'Printers',
+      'Authentication',
+      'About',
+      'History',
+      'Help'
     ]);
     expect(labels('editor')).toEqual([
       'Home',
@@ -86,9 +93,30 @@ describe('roles', () => {
       'Printers',
       'Statistics',
       'Settings',
-      'History'
+      'Appearance',
+      'Library',
+      'Sharing',
+      'Printers',
+      'Integrations',
+      'Authentication',
+      'Advanced',
+      'About',
+      'History',
+      'Help'
     ]);
-    expect(labels('admin')).toEqual(navItems().map((item) => item.label));
+    const admin = navFor('admin');
+    expect(labels('admin')).toEqual([
+      ...navItems()
+        .map((item) => item.label)
+        .slice(0, -1),
+      ...SETTINGS.map((group) => group.label),
+      'History',
+      'Help'
+    ]);
+    // Each group opens its tab of the Settings page.
+    const groups = admin.find((item) => item.id === 'settings')?.children ?? [];
+    expect(groups.filter((g) => g.section).map((g) => [g.page, g.section])).toEqual([...SETTINGS.map((g) => ['settings', g.id]), ['settings', 'help']]);
+    expect(new Set(navItems(admin).map((item) => item.id)).size).toBe(navItems(admin).length);
     expect(navFor(null)).toEqual([]);
     // Viewers run none of the Models page's tools; editors Organize and Scan Library (Organize's
     // settings are an admin's, Settings → Scanning → Organize); admins AI Tagging too.

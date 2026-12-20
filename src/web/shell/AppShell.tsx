@@ -460,7 +460,7 @@ export function AppShell() {
   return createPortal(
     <div className="jp jp-shell">
       <SkipLink page={page} />
-      <Sidebar page={page} onClose={() => setMenuOpen(false)} />
+      <Sidebar page={page} section={section} onClose={() => setMenuOpen(false)} />
       <div className="jp-nav-backdrop" hidden={!menuOpen} onClick={() => setMenuOpen(false)} />
       <TopBar onMenu={() => setMenuOpen(!menuOpen)} menuOpen={menuOpen} />
       <BottomNav page={page} onMenu={() => setMenuOpen(true)} />

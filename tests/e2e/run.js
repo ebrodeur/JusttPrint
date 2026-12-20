@@ -82,7 +82,7 @@ async function navMenu(page, parent, child, { tap = false } = {}) {
 }
 /** Opens a sidebar entry's page: Home and Filament directly, the others from their menu. */
 async function goTo(page, label) {
-  const fromMenu = { Models: 'All Models', Printing: 'Printers', Settings: 'All Settings' }[label];
+  const fromMenu = { Models: 'All Models', Printing: 'Printers', Settings: 'Appearance' }[label];
   if (fromMenu) await navMenu(page, label, fromMenu);
   else await page.click(navRow(label));
 }
@@ -3679,10 +3679,10 @@ async function browserChecks(base, wsUrl, session) {
     await goTo(page, 'Settings');
     await page.waitForSelector('.jp-page h1:text-is("Settings")', { timeout: 5000 }).catch(() => {});
     check(
-      'the sidebar opens Settings and marks All Settings under it as the current page',
-      /#\/settings$/.test(page.url()) &&
+      'the sidebar opens Settings at its first group, Appearance, and marks it as the current page',
+      /#\/settings\/appearance$/.test(page.url()) &&
         (await page.isVisible('.jp-page h1:text-is("Settings")')) &&
-        (await page.getAttribute(subItem('Settings', 'All Settings'), 'aria-current')) === 'page'
+        (await page.getAttribute(subItem('Settings', 'Appearance'), 'aria-current')) === 'page'
     );
     // The accordion (src/web/shell/Sidebar.tsx): a click on Models unfolds its pages under it, a second folds them.
     const sidebarRows = await page.$$eval('#jp-sidebar .jp-nav__row', (list) => list.map((el) => el.getAttribute('title')));
@@ -4344,8 +4344,9 @@ async function browserChecks(base, wsUrl, session) {
     );
     // Import from Bambuddy (fork; src/web/filament/BambuddyDialog.tsx): its CSV export, and the API key kept from the settings API.
     await page.click('#jp-import-bambuddy');
-    const bambuddyFields = await page.waitForSelector('#jp-bambuddy-url', { timeout: 10000 }).then(
-      async () => (await page.isVisible('#jp-bambuddy-key')) && (await page.isVisible('#jp-bambuddy-update')),
+    // The connection is in Settings → Integrations → Bambuddy (fork); the import links there.
+    const bambuddyFields = await page.waitForSelector('#jp-bambuddy-update', { timeout: 10000 }).then(
+      async () => (await page.isVisible('#jp-bambuddy-settings-link')) && !(await page.isVisible('#jp-bambuddy-dialog #jp-bambuddy-key')),
       () => false
     );
     await page.setInputFiles('#jp-bambuddy-file', {
@@ -4384,6 +4385,31 @@ async function browserChecks(base, wsUrl, session) {
       })
     );
     if (bambuddySpool) await invoke(base, session, 'delete-spool', [bambuddySpool.id]);
+    // Settings → Integrations → Bambuddy (fork; src/web/bambuddy/BambuddySettingsDialog.tsx), opened from the sidebar's Settings › Integrations.
+    await navMenu(page, 'Settings', 'Integrations');
+    await page.waitForSelector('#settings-integrations', { timeout: 10000 }).catch(() => {});
+    const integrationsMarked = (await page.getAttribute(subItem('Settings', 'Integrations'), 'aria-current')) === 'page';
+    await page.click('#settings-integrations .jp-tab:has-text("Bambuddy")').catch(() => {});
+    const bambuddySettings = await page.waitForSelector('#setting-bambuddy #jp-bambuddy-url:enabled', { timeout: 10000 }).then(
+      async () => {
+        await page.fill('#jp-bambuddy-url', 'http://127.0.0.1:9');
+        await page.fill('#jp-bambuddy-open-url', 'http://bambuddy.e2e.test:8000');
+        await page.fill('#jp-bambuddy-key', 'bb_e2e_ui_0123456789abcdef');
+        await page.click('#jp-bambuddy-save');
+        await page.waitForSelector('#jp-bambuddy-test-result:text-is("Saved.")', { timeout: 10000 });
+        return (await invoke(base, session, 'get-bambuddy')).result;
+      },
+      (error) => ({ error: error.message })
+    );
+    check(
+      'Settings › Integrations in the sidebar opens the Settings page there, where Bambuddy is connected',
+      integrationsMarked &&
+        /#\/settings\/(integrations|bambuddy)$/.test(page.url()) &&
+        bambuddySettings?.url === 'http://127.0.0.1:9' &&
+        bambuddySettings?.openUrl === 'http://bambuddy.e2e.test:8000' &&
+        bambuddySettings?.keySet === true,
+      JSON.stringify({ integrationsMarked, url: page.url(), bambuddySettings })
+    );
     // Send to Bambuddy (fork; src/web/bambuddy/SendToBambuddy.tsx): set up, a model page offers it; nothing answers at port 9.
     const closedPort = await new Promise((resolve) => {
       const probe = net.createServer().listen(0, '127.0.0.1', () => {

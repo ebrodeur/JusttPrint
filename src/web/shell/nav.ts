@@ -49,6 +49,7 @@ import {
   RotateCcw,
   Scan,
   ScanSearch,
+  Send,
   Settings,
   ShieldCheck,
   Shuffle,
@@ -89,6 +90,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** A page of the shell, shown as the active row while open. */
   page?: PageId;
+  /** A part of that page (#/settings/<group>): Settings' groups in the sidebar (fork). */
+  section?: string;
   /** Otherwise an action (most still open dialogs). */
   run?: () => void;
   /** One line on what it is, under its name in a fly-out menu. */
@@ -472,6 +475,15 @@ export const SETTINGS: SettingsGroup[] = [
         role: 'admin'
       },
       {
+        id: 'bambuddy',
+        label: 'Bambuddy',
+        description: 'Connect to Bambuddy: import its spools (Filament), and Send to Bambuddy on a model to slice and print it there.',
+        icon: Send,
+        run: open('openBambuddySettings'),
+        embed: { dialog: 'bambuddy-settings-dialog', open: 'openBambuddySettings' },
+        role: 'admin'
+      },
+      {
         id: 'filamenthub',
         label: 'Import from FilamentHub',
         description: 'Bring over FilamentHub’s spools, filaments, printers, prints and alerts from its database or a backup.',
@@ -714,9 +726,29 @@ export const ACCOUNT: SettingsItem[] = [
 
 const allowed = (role: string | null | undefined) => (item: NavItem) => roleAllows(role, item.role || 'viewer');
 
-/** Sidebar entries the user's role may use (none before anyone logs in). */
+/**
+ * Sidebar entries the user's role may use (none before anyone logs in). Settings unfolds into its
+ * groups, each opening its tab of the Settings page, then History and Help (fork).
+ */
 export const navFor = (role: string | null | undefined): NavItem[] =>
-  role ? NAV.filter(allowed(role)).map((item) => (item.children ? { ...item, children: item.children.filter(allowed(role)) } : item)) : [];
+  role
+    ? NAV.filter(allowed(role)).map((item) => {
+        if (!item.children) return item;
+        const children = item.children.filter(allowed(role));
+        if (item.id !== 'settings') return { ...item, children };
+        const groups = settingsGroups(role);
+        const entry = (group: SettingsGroup): NavItem => ({
+          id: `settings-${group.id}`,
+          label: group.label,
+          icon: group.icon,
+          page: 'settings',
+          section: group.id,
+          description: group.items.map((i) => i.label).join(', ')
+        });
+        const help = groups.filter((g) => g.id === 'help');
+        return { ...item, children: [...groups.filter((g) => g.id !== 'help').map(entry), ...children, ...help.map(entry)] };
+      })
+    : [];
 
 /** The Models page's tools the user's role may use. */
 export const toolsFor = (role: string | null | undefined): NavItem[] => (role ? MODEL_TOOLS.filter(allowed(role)) : []);
@@ -728,6 +760,25 @@ export const itemsFor = (items: SettingsItem[], role: string | null | undefined,
 /** Settings groups with at least one entry for this role. */
 export const settingsFor = (role: string | null | undefined) =>
   SETTINGS.map((group) => ({ ...group, items: itemsFor(group.items, role) })).filter((group) => group.items.length > 0);
+
+/** The Settings page's tabs for this role: its groups, then Help (for everyone; #/help opens it). */
+export const settingsGroups = (role: string | null | undefined): SettingsGroup[] => [
+  ...settingsFor(role),
+  { id: 'help', label: 'Help', icon: HelpCircle, items: itemsFor(HELP, role, 'viewer') }
+];
+
+/**
+ * Which tab an address opens (#/settings/<group>, or #/settings/<form or item> inside one) and,
+ * in a tab with several forms, which form: { group, form }.
+ */
+export function settingsView(groups: SettingsGroup[], section: string): { group: string; form: string | null } {
+  const byGroup = groups.find((group) => group.id === section);
+  const holder = byGroup || groups.find((group) => group.items.some((item) => item.id === section)) || groups[0];
+  if (!holder) return { group: '', form: null };
+  const forms = holder.items.filter((item) => item.embed);
+  const named = forms.find((item) => item.id === section);
+  return { group: holder.id, form: named ? named.id : forms[0]?.id || null };
+}
 
 /** Old menu labels that have a place in the shell. */
 export function replacedMenuLabels(): Set<string> {

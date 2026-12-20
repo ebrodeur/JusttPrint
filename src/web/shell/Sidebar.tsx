@@ -6,7 +6,7 @@ import { nextMenuIndex } from '../components/Menu';
 import { useCurrentUser } from '../session';
 import { useAdopt } from './adopt';
 import { useLibraryData } from './libraryData';
-import { navFor, type NavItem } from './nav';
+import { navFor, settingsGroups, settingsView, type NavItem } from './nav';
 import { navigate, type PageId } from './routes';
 
 /** Whether a media query matches, following resizes. */
@@ -61,6 +61,9 @@ export function useNavCollapsed(): boolean {
 
 // ---- The rows ----------------------------------------------------------------------------------
 
+/** The entry is the open page (a Settings group: its tab is the one shown). */
+const isHere = (entry: NavItem, page: PageId, tab: string) => entry.page === page && (!entry.section || entry.section === tab);
+
 /** The item's page or one in its menu is open. */
 const isCurrent = (item: NavItem, page: PageId) => item.page === page || !!item.children?.some((child) => child.page === page);
 
@@ -84,11 +87,14 @@ function NavRow({
   queue,
   accordion,
   open,
+  tab,
   onFly,
   onToggle
 }: {
   item: NavItem;
   page: PageId;
+  /** The open page's tab, for a Settings group (fork). */
+  tab: string;
   flyOpen: boolean;
   badge: number;
   queue: number;
@@ -108,7 +114,7 @@ function NavRow({
   // Open under it, the page in its menu is the one marked; folded, the row is.
   const marked = current && !unfolded;
   // On a page of its menu, a folded row says which one (Models / Tags).
-  const child = unfolded ? undefined : children.find((c) => c.page === page && c.page !== item.page);
+  const child = unfolded ? undefined : children.find((c) => isHere(c, page, tab) && (c.page !== item.page || !!c.section));
   const subId = `jp-nav-sub-${item.id}`;
   return (
     <li
@@ -151,7 +157,7 @@ function NavRow({
           <ul className="jp-nav__sublist" aria-label={`${item.label} pages`}>
             {menuEntries(item).map((entry) => {
               const EntryIcon = entry.icon;
-              const here = entry.page === page;
+              const here = isHere(entry, page, tab);
               return (
                 <li key={entry.id}>
                   <button
@@ -160,7 +166,7 @@ function NavRow({
                     aria-current={here ? 'page' : undefined}
                     title={entry.description ?? entry.label}
                     onClick={() => {
-                      if (entry.page) navigate(entry.page);
+                      if (entry.page) navigate(entry.page, entry.section);
                     }}
                   >
                     <EntryIcon size={16} aria-hidden="true" />
@@ -187,12 +193,14 @@ function NavFlyout({
   item,
   anchor,
   page,
+  tab,
   queue,
   onClose
 }: {
   item: NavItem;
   anchor: HTMLElement;
   page: PageId;
+  tab: string;
   queue: number;
   onClose: (focus: boolean) => void;
 }) {
@@ -283,11 +291,11 @@ function NavFlyout({
           ref={(el) => {
             refs.current[index] = el;
           }}
-          className={cx('jp-nav-flyout__item', entry.page === page && 'is-active')}
-          aria-current={entry.page === page ? 'page' : undefined}
+          className={cx('jp-nav-flyout__item', isHere(entry, page, tab) && 'is-active')}
+          aria-current={isHere(entry, page, tab) ? 'page' : undefined}
           onClick={() => {
             onClose(false);
-            if (entry.page) navigate(entry.page);
+            if (entry.page) navigate(entry.page, entry.section);
           }}
         >
           <span className="jp-nav-flyout__text">
@@ -315,7 +323,7 @@ function NavFlyout({
  * pages in a fly-out menu instead. Tablets always show the icons; on phones it is a drawer with
  * the names. What runs in the background shows at the bottom.
  */
-export function Sidebar({ page, onClose }: { page: PageId; onClose: () => void }) {
+export function Sidebar({ page, section = '', onClose }: { page: PageId; section?: string; onClose: () => void }) {
   const queue = useQueueCount();
   const user = useCurrentUser();
   const shrunk = useNavCollapsed();
@@ -327,6 +335,8 @@ export function Sidebar({ page, onClose }: { page: PageId; onClose: () => void }
   const [jobs, setJobs] = useState<HTMLDivElement | null>(null);
   useAdopt('#sidebar-progress-slot', jobs);
   const items = navFor(user?.role);
+  // On the Settings page, the group its tab shows (#/settings/<group or form>) is the one marked.
+  const tab = page === 'settings' ? settingsView(settingsGroups(user?.role), section).group : '';
   const accordion = !rail;
   // The unfolded row: the one holding the open page, set again whenever the page changes.
   const [unfolded, setUnfolded] = useState(() => ({ page, id: sectionOf(items, page) }));
@@ -394,6 +404,7 @@ export function Sidebar({ page, onClose }: { page: PageId; onClose: () => void }
               queue={queue}
               accordion={accordion}
               open={unfolded.id === item.id}
+              tab={tab}
               onFly={onFly}
               onToggle={onToggle}
             />
@@ -401,7 +412,7 @@ export function Sidebar({ page, onClose }: { page: PageId; onClose: () => void }
         </ul>
         <div className="jp-jobs" ref={setJobs} />
       </nav>
-      {flying && fly && !accordion && <NavFlyout key={fly.id} item={flying} anchor={fly.anchor} page={page} queue={queue} onClose={closeFly} />}
+      {flying && fly && !accordion && <NavFlyout key={fly.id} item={flying} anchor={fly.anchor} page={page} tab={tab} queue={queue} onClose={closeFly} />}
     </>
   );
 }
