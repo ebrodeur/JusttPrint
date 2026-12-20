@@ -8,6 +8,7 @@ import { afterGridPaint } from '../thumbnails/cards';
 import { applyColumns, loadColumnLayout, subscribeColumns } from './columns';
 import { ListHeader } from './ListHeader';
 import { useGridView } from './view';
+import { onPageScroll, scrollPageBy } from '../shell/pageScroll';
 import {
   buildDisplayRecords,
   buildLayoutRows,
@@ -143,11 +144,11 @@ export function LibraryGrid() {
     // The header above changes height (banners, filter chips): the grid moves without a scroll.
     const header = container.previousElementSibling;
     if (header) resize.observe(header);
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const stopScroll = onPageScroll(onScroll);
     window.addEventListener('resize', measure);
     return () => {
       resize.disconnect();
-      window.removeEventListener('scroll', onScroll);
+      stopScroll();
       window.removeEventListener('resize', measure);
       if (frame) cancelAnimationFrame(frame);
     };
@@ -203,7 +204,7 @@ export function LibraryGrid() {
     const shown = gridView(container, host);
     const target = scrollTopForSelection(layout, shown.height, (path) => host.isSelected(path));
     if (target != null && Math.round(shown.top) !== target) {
-      window.scrollBy(0, target - shown.top);
+      scrollPageBy(target - shown.top);
       setScrollTop(target);
     }
   }, [container, host, layout]);
@@ -221,7 +222,7 @@ export function LibraryGrid() {
     const shown = gridView(container, host);
     const want = row.top - anchor.offset;
     if (Math.abs(want - shown.top) > 1) {
-      window.scrollBy(0, want - shown.top);
+      scrollPageBy(want - shown.top);
       setScrollTop(gridView(container, host).top);
     }
   }, [container, host, layout, metrics.columns, view]);

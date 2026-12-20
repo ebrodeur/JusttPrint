@@ -184,6 +184,34 @@
     flex: none;
   }
 
+  /*
+   * The window never scrolls on a phone (fork): the body is the scroll box, for the library as
+   * for every other page. While the window scrolled, iPhone Safari's collapsing toolbar hid the
+   * fixed bottom bar. The library finds its scroll box with shell/pageScroll.ts.
+   */
+  html:has(body.jp-shell-on) {
+    overflow: hidden;
+    height: 100%;
+  }
+  body.jp-shell-on,
+  body.server-mode.jp-shell-on {
+    position: fixed;
+    inset: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-padding-top: calc(var(--jp-topbar-height) + var(--jp-library-pinned, 0px) + 8px);
+    /* The top bar's room is a spacer, not padding: a scroll box's padding would push the library's
+       pinned bar (library-frame.css) a top bar lower. */
+    padding-top: 0 !important;
+  }
+  body.jp-shell-on::before {
+    content: '';
+    display: block;
+    flex: none;
+    height: var(--jp-legacy-top);
+  }
+
   /* Bottom bar. */
   .jp-bottom-nav {
     position: fixed;

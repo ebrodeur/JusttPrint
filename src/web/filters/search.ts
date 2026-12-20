@@ -6,6 +6,7 @@
 import { callAction } from '../api';
 import { describePayload, payloadIsFiltered, serverFilters, type FilterState, type Labels, type ServerFilters } from './query';
 import { filterActions, getFilterState } from './store';
+import { pageScroller } from '../shell/pageScroll';
 
 const FIRST_PAGE = 500;
 const CHUNK = 1200;
@@ -92,8 +93,8 @@ export async function runSearch(options: SearchOptions = {}): Promise<void> {
   searched = true;
   if (inProgress && !options.force) return;
   const grid = options.preserveScroll ? document.querySelector<HTMLElement & { currentModels?: Model[] }>('.file-grid') : null;
-  // The grid scrolls with the page (grid/LibraryGrid.tsx).
-  const page = document.scrollingElement || document.documentElement;
+  // The grid scrolls with the page, on a phone in the body (shell/pageScroll.ts).
+  const page = pageScroller();
   const savedScrollTop = grid ? page.scrollTop : 0;
   const shownCount = grid && Array.isArray(grid.currentModels) ? grid.currentModels.length : 0;
   let scrollRestored = !grid;

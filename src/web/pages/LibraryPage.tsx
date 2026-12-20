@@ -38,6 +38,7 @@ import { Banners, CategoryRow } from '../library/BrowseHeader';
 import { Toggle } from '../components/Browse';
 import { library } from '../api';
 import { useLibraryData } from '../shell/libraryData';
+import { onPageScroll, pageScrollTop, scrollPageTo } from '../shell/pageScroll';
 
 /** Tools: Organize, Scan Library and AI Tagging, for the roles that may run them. */
 function ToolsMenu() {
@@ -202,7 +203,7 @@ function usePinnedBar(slot: HTMLElement | null) {
       frame = requestAnimationFrame(() => {
         frame = 0;
         const hero = parseFloat(slot.style.getPropertyValue('--jp-library-hero')) || 0;
-        slot.classList.toggle('is-stuck', hero > 0 && window.scrollY >= hero - 1);
+        slot.classList.toggle('is-stuck', hero > 0 && pageScrollTop() >= hero - 1);
       });
     };
     measure();
@@ -212,15 +213,15 @@ function usePinnedBar(slot: HTMLElement | null) {
       onScroll();
     });
     observer.observe(slot);
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const stopScroll = onPageScroll(onScroll);
     const unsubscribe = subscribeFilters(() => {
       const hero = parseFloat(slot.style.getPropertyValue('--jp-library-hero')) || 0;
-      if (window.scrollY > hero) window.scrollTo({ top: hero });
+      if (pageScrollTop() > hero) scrollPageTo(hero);
     });
     return () => {
       unsubscribe();
       observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
+      stopScroll();
       if (frame) cancelAnimationFrame(frame);
       document.body.style.removeProperty('--jp-library-pinned');
     };

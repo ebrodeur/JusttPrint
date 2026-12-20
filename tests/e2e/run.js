@@ -6194,6 +6194,25 @@ async function browserChecks(base, wsUrl, session) {
         () => 0
       );
     check('the phone library shows two columns of cards', !!phoneTile && phoneColumns === 2, String(phoneColumns));
+    // Fork: on a phone the library scrolls in the body, never the window (iPhone Safari hid the
+    // fixed bottom bar while the window scrolled; shell/pageScroll.ts), and the bar stays pinned.
+    const phoneScroll = await phone.evaluate(async () => {
+      const body = document.body;
+      body.scrollTop = body.scrollHeight;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const nav = document.getElementById('jp-bottom-nav').getBoundingClientRect();
+      const bar = document.querySelector('.jp-library-header__bar').getBoundingClientRect();
+      const topbar = document.querySelector('.jp-topbar').getBoundingClientRect().bottom;
+      const state = {
+        bodyScrolled: body.scrollTop > 0,
+        windowStill: window.scrollY === 0 && document.documentElement.scrollHeight <= window.innerHeight,
+        navAtBottom: Math.abs(nav.bottom - window.innerHeight) <= 1,
+        pinned: document.querySelector('.grid-view-selector').classList.contains('is-stuck') && Math.abs(bar.top - topbar) <= 2
+      };
+      body.scrollTop = 0;
+      return state;
+    });
+    check('on a phone the library scrolls under a bottom bar that stays put', Object.values(phoneScroll).every(Boolean), JSON.stringify(phoneScroll));
     await phone.tap('.jp-topbar__menu');
     check(
       'Menu opens the sidebar as a drawer',
