@@ -4,8 +4,8 @@
 // Open in OrcaSlicer without the helper (src/server/slicer-links.js, slicer-protocol.js).
 
 const assert = require('assert');
-const { MAX_FILES, isOrcaLinkSlicer, issueSlicerFileLinks, linkFileName, _links } = require('../src/server/slicer-links');
-const { buildOrcaSlicerOpenUrl } = require('../src/shared/slicer-protocol');
+const { MAX_FILES, isOrcaLinkSlicer, issueSlicerFileLinks, linkFileName, linkSlicerApp, _links } = require('../src/server/slicer-links');
+const { buildOrcaSlicerOpenUrl, buildBambuStudioOpenUrl } = require('../src/shared/slicer-protocol');
 
 function test(name, fn) {
   try {
@@ -62,4 +62,20 @@ test('the OrcaSlicer link carries the address encoded once', () => {
   assert.strictEqual(decoded, 'http://nas.local:5000/api/slicer-file/tok_en-1/Benchy_Boat.stl');
   assert.strictEqual(decoded.split('/').pop(), 'Benchy_Boat.stl');
   assert.throws(() => buildOrcaSlicerOpenUrl('http://x', { token: '' }), /Missing/);
+});
+
+test('bambustudio:// slicers use Bambu Studio links (fork)', () => {
+  assert.strictEqual(linkSlicerApp({ path: 'bambustudio://' }), 'bambu');
+  assert.strictEqual(linkSlicerApp({ path: 'orcaslicer://' }), 'orca');
+  assert.strictEqual(linkSlicerApp({ path: '/Applications/BambuStudio.app' }), null);
+  assert.ok(!isOrcaLinkSlicer({ path: 'bambustudio://' }));
+  const file = { token: 'tok_en-1', name: 'Benchy_Boat.stl' };
+  const address = 'http://nas.local:5000/api/slicer-file/tok_en-1/Benchy_Boat.stl';
+  // macOS: bambustudioopen://<address encoded once>; Bambu Studio decodes what follows the scheme.
+  const mac = buildBambuStudioOpenUrl('http://nas.local:5000/page', file, 'Macintosh');
+  assert.strictEqual(decodeURIComponent(mac.slice('bambustudioopen://'.length)), address);
+  // Windows and Linux: bambustudio://open?file=<address>, decoded once.
+  const win = buildBambuStudioOpenUrl('http://nas.local:5000/page', file, 'Windows NT 10.0');
+  assert.ok(win.startsWith('bambustudio://open?file='));
+  assert.strictEqual(decodeURIComponent(win.slice('bambustudio://open?file='.length)), address);
 });

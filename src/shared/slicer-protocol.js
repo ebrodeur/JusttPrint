@@ -28,6 +28,18 @@
     return 'orcaslicer://open?file=' + encodeURIComponent(address);
   }
 
+  /**
+   * Bambu Studio's own link for one file (fork): on macOS `bambustudioopen://<address>` (it decodes
+   * what follows once), elsewhere `bambustudio://open?file=<address>`, as MakerWorld's Open in
+   * Bambu Studio. Bambu Studio asks before opening a file from a site other than MakerWorld.
+   */
+  function buildBambuStudioOpenUrl(origin, file, platform) {
+    if (!file || !file.token || !file.name) throw new Error('Missing slicer download link');
+    const address = new URL(origin).origin + '/api/slicer-file/' + encodeURIComponent(file.token) + '/' + encodeURIComponent(file.name);
+    const mac = /mac/i.test(String(platform || (typeof navigator !== 'undefined' ? navigator.userAgent : '')));
+    return mac ? 'bambustudioopen://' + encodeURIComponent(address) : 'bambustudio://open?file=' + encodeURIComponent(address);
+  }
+
   /** Open a link of another app (justtprint://, orcaslicer://) from the page without leaving it. */
   function openAppLink(href) {
     const frame = document.createElement('iframe');
@@ -176,8 +188,11 @@
       throw new Error(commandData.message || 'Could not open the slicer');
     }
     if (commandData && commandData.type === 'open-in-orcaslicer') {
-      const hrefs = (Array.isArray(commandData.files) ? commandData.files : []).map((file) => buildOrcaSlicerOpenUrl(window.location.origin, file));
-      if (!hrefs.length) throw new Error('No model files to open in OrcaSlicer');
+      const bambu = commandData.app === 'bambu';
+      const hrefs = (Array.isArray(commandData.files) ? commandData.files : []).map((file) =>
+        bambu ? buildBambuStudioOpenUrl(window.location.origin, file) : buildOrcaSlicerOpenUrl(window.location.origin, file)
+      );
+      if (!hrefs.length) throw new Error(`No model files to open in ${bambu ? 'Bambu Studio' : 'OrcaSlicer'}`);
       hrefs.forEach((href, index) => {
         if (index === 0) openAppLink(href);
         else setTimeout(() => openAppLink(href), index * ORCA_LINK_GAP_MS);
@@ -206,6 +221,7 @@
     MAX_URL_LENGTH,
     buildJusttPrintOpenUrl,
     buildOrcaSlicerOpenUrl,
+    buildBambuStudioOpenUrl,
     parseJusttPrintProtocolUrl,
     assertSafeSlicerPath,
     assertOriginAllowed,

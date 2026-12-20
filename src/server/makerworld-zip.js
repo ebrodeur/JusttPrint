@@ -12,6 +12,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { fileKey } = require('../core/file-key');
 
 /** At most this many files from one zip, and this much unpacked (a zip bomb stops here). */
 const MAX_ENTRIES = 5000;
@@ -136,7 +137,11 @@ async function unpackZip(target, zipPath, { details = null, site = 'makerworld' 
 function matchSiteFiles(target, rels, details, site = 'makerworld') {
   const list = details && Array.isArray(details.files) ? details.files : [];
   const taken = new Set();
-  const key = (folder, name) => `${folder || ''}${name}`.normalize('NFC').toLowerCase();
+  // Names as a browser may spell them too (Printables: "heavy-duty-clip.stl"; core/file-key.js).
+  const key = (folder, name) =>
+    `${String(folder || '')
+      .normalize('NFC')
+      .toLowerCase()}${fileKey(name)}`;
   const byPath = new Map(list.map((f) => [key(f.folder, f.name), f]));
   const matches = [];
   for (const rel of rels) {

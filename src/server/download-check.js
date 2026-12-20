@@ -12,6 +12,7 @@
  * downloaded model (check-site-downloads).
  */
 
+const { fileKey } = require('../core/file-key');
 const fs = require('fs');
 const path = require('path');
 const database = require('../core/database');
@@ -60,9 +61,10 @@ function filesIn(dir) {
         if (depth < MAX_DEPTH) walk(full, depth + 1);
       } else if (entry.isFile()) {
         count++;
-        names.add(entry.name.normalize('NFC').toLowerCase());
+        // By the name as a browser may spell it too (Printables: "heavy-duty-clip.stl"; core/file-key.js).
+        names.add(fileKey(entry.name));
         try {
-          sized.add(`${entry.name.normalize('NFC').toLowerCase()}|${fs.statSync(full).size}`);
+          sized.add(`${fileKey(entry.name)}|${fs.statSync(full).size}`);
         } catch (_) {
           /* gone meanwhile */
         }
@@ -96,9 +98,7 @@ function checkModel(details, downloads) {
   const makerWorld = details.site === 'makerworld';
   const there = (file) => {
     if (ids.has(makerWorld ? makerWorldFileId(file) : `file:${file.id}`)) return true;
-    const name = String(file.name || '')
-      .normalize('NFC')
-      .toLowerCase();
+    const name = fileKey(String(file.name || ''));
     return file.size ? onDisk.sized.has(`${name}|${file.size}`) : onDisk.names.has(name);
   };
   let total = 0;

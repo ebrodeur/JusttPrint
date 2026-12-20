@@ -701,6 +701,32 @@ async function prepareManualFolder({ url, folder }) {
 }
 
 /**
+ * The folder a model's files already have, from a download or Upload to Library, or null
+ * (site-upload-match.js; fork).
+ * @param {string} url
+ */
+function existingModelFolder(url) {
+  const link = uploadLink(url);
+  const ctx = require('./path-context').networkPathContext();
+  const key = linkKey(link);
+  return earlierFolder(key, ctx) || addedByHandFolder(key, ctx, link.site);
+}
+
+/**
+ * The folder name the download folder format gives a model, or null when the format makes folders
+ * inside folders (site-upload-match.js renames an upload's folder to it; fork).
+ * @param {string} url
+ */
+async function modelFolderName(url) {
+  const link = uploadLink(url);
+  const { details } = (await getDetails(link.url)) || {};
+  if (!details) return null;
+  const parts = require('../core/name-format').folderParts(setting(FOLDER_FORMAT_SETTING), { ...details, site: link.site, id: String(link.id) });
+  const base = parts.pop() || folderName(details.titleEnglish || details.title);
+  return parts.length ? null : base || null;
+}
+
+/**
  * The model folder of the newest library file whose source is this model: files added by hand (Add
  * Downloaded Files…) are not download records, so without this a second batch made "Name (2)".
  * Null when there is none JusttPrint can write to.
@@ -1139,6 +1165,8 @@ module.exports = {
   siteFilesTable: table,
   checkFolder,
   finishManualFolder,
+  existingModelFolder,
+  modelFolderName,
   mainFileName,
   nameMainFile,
   preferredMainFile,

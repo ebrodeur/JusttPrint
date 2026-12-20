@@ -23,11 +23,25 @@ const TOKEN_TTL_MS = 30 * 60 * 1000;
 const MAX_FILES = 10;
 /** The scheme a slicer entry's path holds to open with OrcaSlicer's own links. */
 const ORCA_LINK_PATH = 'orcaslicer://';
+/**
+ * The same for Bambu Studio (fork): `bambustudioopen://<address>` on macOS, `bambustudio://open?file=<address>`
+ * elsewhere (src/shared/slicer-protocol.js). Bambu Studio asks before opening a file from a site
+ * other than MakerWorld.
+ */
+const BAMBU_LINK_PATH = 'bambustudio://';
+
+/** 'orca' or 'bambu' for a slicer opened through the slicer's own links, else null. */
+function linkSlicerApp(slicer) {
+  const value = String((slicer && slicer.path) || '').trim();
+  if (/^orcaslicer:\/\//i.test(value)) return 'orca';
+  if (/^bambustudio:\/\//i.test(value)) return 'bambu';
+  return null;
+}
 
 const links = new Map(); // token -> { filePath, expires }
 
 function isOrcaLinkSlicer(slicer) {
-  return !!slicer && /^orcaslicer:\/\//i.test(String(slicer.path || '').trim());
+  return linkSlicerApp(slicer) === 'orca';
 }
 
 /**
@@ -60,7 +74,7 @@ function issueSlicerFileLinks(filePaths, now = Date.now()) {
   const paths = (Array.isArray(filePaths) ? filePaths : []).filter((p) => typeof p === 'string' && p);
   if (!paths.length) throw new Error('No model files to open in the slicer');
   if (paths.length > MAX_FILES) {
-    throw new Error(`OrcaSlicer opens up to ${MAX_FILES} files at a time from JusttPrint. Select fewer, or add OrcaSlicer with its path to use the helper.`);
+    throw new Error(`The slicer opens up to ${MAX_FILES} files at a time from JusttPrint. Select fewer, or add the slicer with its path to use the helper.`);
   }
   sweep(now);
   return paths.map((filePath) => {
@@ -87,4 +101,14 @@ function registerSlicerFileRoutes(expressApp) {
   });
 }
 
-module.exports = { ORCA_LINK_PATH, MAX_FILES, isOrcaLinkSlicer, linkFileName, issueSlicerFileLinks, registerSlicerFileRoutes, _links: links };
+module.exports = {
+  ORCA_LINK_PATH,
+  BAMBU_LINK_PATH,
+  MAX_FILES,
+  isOrcaLinkSlicer,
+  linkSlicerApp,
+  linkFileName,
+  issueSlicerFileLinks,
+  registerSlicerFileRoutes,
+  _links: links
+};

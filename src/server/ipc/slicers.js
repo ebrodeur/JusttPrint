@@ -5,7 +5,7 @@ const database = require('../../core/database');
 const { ipcMain } = require('../runtime');
 const { parseZipPath } = require('../../core/library-paths');
 const { getServerAuth } = require('../auth');
-const { isOrcaLinkSlicer, issueSlicerFileLinks } = require('../slicer-links');
+const { linkSlicerApp, issueSlicerFileLinks } = require('../slicer-links');
 const { libraryPathAllowed } = require('../path-context');
 
 /*
@@ -162,16 +162,19 @@ const clearAndSaveSlicersHandler = async (event, slicers) => {
 ipcMain.handle('clear-and-save-slicers', clearAndSaveSlicersHandler);
 
 /**
- * The open-in-slicer command the browser runs: for OrcaSlicer's own links (a slicer whose path is
- * orcaslicer://, slicer-links.js) one download address per file, else the helper's justtprint:// link.
+ * The open-in-slicer command the browser runs: for OrcaSlicer's or Bambu Studio's own links (a
+ * slicer whose path is orcaslicer:// or bambustudio://, slicer-links.js) one download address per
+ * file, else the helper's justtprint:// link.
  */
 function slicerCommand(slicer, filePaths) {
-  if (isOrcaLinkSlicer(slicer)) {
+  const app = linkSlicerApp(slicer);
+  if (app) {
     for (const filePath of filePaths) {
       const archive = parseZipPath(filePath).isZipEntry ? parseZipPath(filePath).zipPath : filePath;
       if (!libraryPathAllowed(archive)) throw new Error(`Path is outside the library folders: ${filePath}`);
     }
-    return { type: 'open-in-orcaslicer', slicerName: slicer.name, files: issueSlicerFileLinks(filePaths) };
+    // OrcaSlicer's or Bambu Studio's own links (`app`), opened by the browser.
+    return { type: 'open-in-orcaslicer', app, slicerName: slicer.name, files: issueSlicerFileLinks(filePaths) };
   }
   const pathInfo = parseZipPath(filePaths[0]);
   return {

@@ -33,6 +33,28 @@ ipcMain.handle('add-uploaded-files', async (event, folder, filePaths, partOf) =>
   const { scanUploadedFolder } = require('../stl-home');
   const isStlHomeScan = readStlHomeDirectories().some((home) => isInsideOrSame(dir, home));
   const paths = (Array.isArray(filePaths) ? filePaths : []).filter((p) => typeof p === 'string' && isInsideOrSame(p, dir));
+  // Files of a model in the library as an online model (downloaded from its site in a browser):
+  // they go to it, as its Upload to Library would (site-upload-match.js; fork).
+  if (!(typeof partOf === 'string' && partOf) && paths.length && !modelFolders.isMediaFolder(folder)) {
+    const matched = await require('../site-upload-match')
+      .addToSiteModel(dir, paths)
+      .catch((error) => {
+        console.warn(`[Upload] Matching ${dir} to a site's model: ${error.message}`);
+        return null;
+      });
+    if (matched) {
+      console.log(`[Upload] ${path.basename(dir)}: the files of ${matched.match.label} model "${matched.match.title}", added to it in ${matched.folder}`);
+      const { finished } = matched;
+      return {
+        newModels: finished.inLibrary || 0,
+        inLibrary: paths.length,
+        media: finished.media || 0,
+        notAdded: [],
+        parts: 0,
+        site: { label: matched.match.label, title: matched.match.title, folder: matched.folder, unpacked: finished.unpacked || 0 }
+      };
+    }
+  }
   const newModels = await scanUploadedFolder(dir, rootFor(dir, ctx.roots), { isStlHomeScan });
   const known = database.db.prepare('SELECT 1 FROM models WHERE filePath = ?');
   const isKnown = (p) => !!known.get(p);

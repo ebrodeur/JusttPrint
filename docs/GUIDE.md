@@ -309,6 +309,8 @@ Viewers see the spools; editors and admins change them.
 2. Choose **One model** (all the files, pictures and documents in one folder, named as you type) or **Each file its own model**.
 3. Click **Add Files**, pick them, then **Upload**. They go into the Upload folder, show in the library with their thumbnails, and wait as **Not organized** until you run **Organize** (below).
 
+**Files of a model you added from a link.** When the files you upload are the files of a MakerWorld, Printables or Thingiverse model that is in your library as an online model (you downloaded them on the site in a browser, as MakerWorld and Printables require), JusttPrint recognizes them and adds them to that model, as its **Upload to Library…** does: the model's folder is named like a download of it, a site's zip is unpacked, the online model becomes the files, and the designer, license and source link come along. It recognizes a file by its name as the site lists it or as a browser saves it (Printables saves *Heavy Duty Clip.stl* as *heavy-duty-clip.stl*) and its size, a zip by the files in it, and Printables' PDFs by the model number in front of their name. The summary says which model they went to. Files that match no online model, or more than one, upload as before.
+
 ![Add New Model: Upload or Add Links](images/add-menu.png)
 
 ![Upload Models: the Upload folder, one model or each file its own model, and the files to add](images/upload.png)
@@ -576,6 +578,7 @@ Most forms are shown right on the page: change the values and click **Save**.
 Slicers run on your computer, not in the JusttPrint backend. **Open in Slicer** (details panel, model menu) and **Send to Slicer** (3D preview) open the model there.
 
 - **OrcaSlicer, no helper:** under **Settings → Slicer**, click **Add OrcaSlicer (no helper)** and **Save**. Open in Slicer then hands OrcaSlicer a link: it downloads the model from JusttPrint (into its download folder, OrcaSlicer → Preferences) and puts it on the plate, in the window that is already open. Works with OrcaSlicer 2.x on Windows and macOS out of the box; on Linux, turn on OrcaSlicer's desktop integration (AppImage) so the link opens it. Up to 1 GB per file and 10 files at a time (they arrive one after another). The browser may ask once whether to open OrcaSlicer: allow it. The computer must reach the JusttPrint backend at the address in the browser, and with HTTPS the certificate must be trusted (OrcaSlicer refuses self-signed ones; use plain HTTP on the home network, or a real certificate). Each download address works for 30 minutes and only for that file.
+- **Bambu Studio, no helper:** under **Settings → Slicer**, click **Add Bambu Studio (no helper)** and **Save**. Open in Slicer then hands Bambu Studio a link, as MakerWorld's **Open in Bambu Studio** does: Bambu Studio downloads the model from JusttPrint and opens it. Bambu Studio asks each time whether to open a file from a site other than MakerWorld: click **Yes**. The browser may ask once whether to open Bambu Studio: allow it. The same limits as OrcaSlicer apply.
 - **Other slicers (and OrcaSlicer with options of your own):** add each slicer with its path on your computer, then download and run the JusttPrint helper there once. On a Mac the helper opens a new slicer window for each send.
 
 ### JusttPrint plugin for OrcaSlicer

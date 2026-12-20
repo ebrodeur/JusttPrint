@@ -8536,9 +8536,20 @@ async function accountChecks(base, wsUrl, admin) {
     'OrcaSlicer is added without a path',
     (
       await invoke(base, admin, 'clear-and-save-slicers', [
-        [...slicersBefore.map((x) => ({ name: x.name, path: x.path })), { name: 'OrcaSlicer Link', path: 'orcaslicer://' }]
+        [
+          ...slicersBefore.map((x) => ({ name: x.name, path: x.path })),
+          { name: 'OrcaSlicer Link', path: 'orcaslicer://' },
+          { name: 'Bambu Studio Link', path: 'bambustudio://' }
+        ]
       ])
     ).result === true
+  );
+  // Bambu Studio's own links (fork): the same per-file addresses, marked for Bambu Studio.
+  const bambu = (await invoke(base, viewer, 'open-file-in-slicer', [{ filePaths: [uploadedPath], slicerName: 'Bambu Studio Link' }])).result || {};
+  check(
+    'Bambu Studio is added without a path and gets a link per file',
+    bambu.command?.type === 'open-in-orcaslicer' && bambu.command?.app === 'bambu' && bambu.command?.files?.[0]?.name === 'Uploaded_Cube.stl',
+    JSON.stringify(bambu)
   );
   const orca = (await invoke(base, viewer, 'open-file-in-slicer', [{ filePaths: [uploadedPath], slicerName: 'OrcaSlicer Link' }])).result || {};
   const orcaFile = orca.command?.files?.[0] || {};

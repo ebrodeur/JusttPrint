@@ -21,6 +21,9 @@ const row = (name = '', path = ''): Row => ({ key: nextKey++, name, path });
 /** The path of a slicer opened through OrcaSlicer's own links (src/server/slicer-links.js): no helper. */
 export const ORCA_LINK_PATH = 'orcaslicer://';
 export const isOrcaLink = (slicerPath: string) => /^orcaslicer:\/\//i.test(slicerPath.trim());
+/** The same for Bambu Studio's own links (fork). */
+export const BAMBU_LINK_PATH = 'bambustudio://';
+export const isBambuLink = (slicerPath: string) => /^bambustudio:\/\//i.test(slicerPath.trim());
 
 /** "C:\...\orca-slicer.exe" → "Orca Slicer". */
 export function suggestSlicerName(slicerPath: string): string {
@@ -93,6 +96,12 @@ export function SlicerSettingsDialog() {
     if (rows.some((existing) => isOrcaLink(existing.path))) return;
     const name = rows.some((existing) => existing.name.trim().toLowerCase() === 'orcaslicer') ? 'OrcaSlicer (direct)' : 'OrcaSlicer';
     setRows((previous) => [...previous, row(name, ORCA_LINK_PATH)]);
+  }
+
+  function addBambu() {
+    if (rows.some((existing) => isBambuLink(existing.path))) return;
+    const name = rows.some((existing) => existing.name.trim().toLowerCase() === 'bambu studio') ? 'Bambu Studio (direct)' : 'Bambu Studio';
+    setRows((previous) => [...previous, row(name, BAMBU_LINK_PATH)]);
   }
 
   function addRow() {
@@ -168,10 +177,12 @@ export function SlicerSettingsDialog() {
                   }
                 }}
               />
-              {isOrcaLink(entry.path) ? (
+              {isOrcaLink(entry.path) || isBambuLink(entry.path) ? (
                 <div className="input-with-icon slicer-orca-row">
                   <p className="setting-description slicer-orca-note" id={`slicer-path-${entry.key}`}>
-                    Opens in OrcaSlicer through its own links: no helper, no path. OrcaSlicer downloads the model from the JusttPrint backend.
+                    {isBambuLink(entry.path)
+                      ? 'Opens in Bambu Studio through its own links: no helper, no path. Bambu Studio downloads the model from the JusttPrint backend, after asking once per file whether to open a file from a site other than MakerWorld.'
+                      : 'Opens in OrcaSlicer through its own links: no helper, no path. OrcaSlicer downloads the model from the JusttPrint backend.'}
                   </p>
                   <button
                     type="button"
@@ -223,6 +234,11 @@ export function SlicerSettingsDialog() {
             Add OrcaSlicer (no helper)
           </button>
         )}
+        {!rows.some((existing) => isBambuLink(existing.path)) && (
+          <button type="button" id="add-bambustudio-button" className="full-width-button is-primary" onClick={addBambu}>
+            Add Bambu Studio (no helper)
+          </button>
+        )}
         <button type="button" id="add-slicer-button" className="full-width-button" onClick={addRow}>
           Add Other Slicer (with helper)
         </button>
@@ -231,7 +247,8 @@ export function SlicerSettingsDialog() {
         <p className="setting-description">
           <strong>OrcaSlicer</strong> needs nothing else: Open in Slicer hands it a link, and it downloads the model from the JusttPrint backend (up to 1 GB per
           file, 10 files at a time). OrcaSlicer must be installed on the computer you click on, and able to reach the JusttPrint backend&apos;s address; on
-          Linux, turn on its desktop integration.
+          Linux, turn on its desktop integration. <strong>Bambu Studio</strong> works the same way, and asks once per file whether to open it, as it does for
+          any file from a site other than MakerWorld.
         </p>
         <p className="setting-description">
           Other slicers use a helper on each computer. Type the slicer&apos;s full path on that computer above. Download the helper package for this JusttPrint

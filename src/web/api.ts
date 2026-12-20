@@ -495,6 +495,8 @@ export const uploads = {
       notAdded?: { name: string; reason: string }[];
       /** Model files that became parts of `partOf`. */
       parts?: number;
+      /** The files were an online model's (downloaded from its site): they went to it, in this folder. */
+      site?: { label: string; title: string; folder: string; unpacked: number };
     }>('add-uploaded-files', folder, filePaths, ...(partOf ? [partOf] : []))
 };
 

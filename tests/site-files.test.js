@@ -266,6 +266,33 @@ async function main() {
     );
   }
 
+  // Files of an online model uploaded with Upload (not its Upload to Library): matched to its file
+  // list by the name a browser gives them ("pins.step" for "Pins.step") and size, they go to it.
+  {
+    const siteDetails = require('../src/server/site-details');
+    const match = require('../src/server/site-upload-match');
+    const modelFolders = require('../src/server/model-folders');
+    const onlineRow = database.db
+      .prepare("INSERT INTO models (filePath, fileName, source) VALUES ('url::https://www.printables.com/model/1839122', 'Parametric Laptop Stand', ?)")
+      .run(PRINTABLES).lastInsertRowid;
+    const fresh = modelFolders.makeFolder(library, 'pins');
+    const uploaded = path.join(fresh, 'pins.step');
+    fs.writeFileSync(uploaded, 'y'.repeat(50));
+    const other = modelFolders.makeFolder(library, 'unrelated');
+    fs.writeFileSync(path.join(other, 'whatever.stl'), 'solid');
+    assert.strictEqual(await match.addToSiteModel(other, [path.join(other, 'whatever.stl')]), null, 'files of no online model stay as they are');
+    const wrongSize = modelFolders.makeFolder(library, 'pins-big');
+    fs.writeFileSync(path.join(wrongSize, 'pins.step'), 'z'.repeat(51));
+    assert.strictEqual(await match.matchUpload([path.join(wrongSize, 'pins.step')]), null, 'same name, another size: not the same file');
+    const result = await match.addToSiteModel(fresh, [uploaded]);
+    assert.ok(result, 'matched');
+    assert.strictEqual(result.match.site, 'printables');
+    assert.ok(!fs.existsSync(fresh), "the upload's own folder is gone");
+    assert.strictEqual(result.folder, siteDetails.existingModelFolder(PRINTABLES), "into the model's folder from before");
+    assert.ok(fs.readdirSync(result.folder).some((name) => /^pins( \(\d+\))?\.step$/.test(name)));
+    assert.ok(!database.db.prepare('SELECT 1 FROM models WHERE id = ?').get(onlineRow), 'the online model became the files');
+  }
+
   // --- Thingiverse: needs a token ---
   await assert.rejects(siteFiles.listFiles(THINGIVERSE, web), (error) => error.code === 'THINGIVERSE_TOKEN');
   assert.deepStrictEqual(siteFiles.tokenStatus(), { hasToken: false });

@@ -231,11 +231,14 @@ export function UploadDialog() {
       let inLibrary = 0;
       let scanError = '';
       const notAdded: { name: string; reason: string }[] = [];
+      /** Files that were an online model's: added to it (site-upload-match.js). */
+      const toSites: string[] = [];
       for (const [modelFolder, paths] of byFolder) {
         try {
           const done = await uploads.finish(modelFolder, paths);
           inLibrary += done.inLibrary;
           notAdded.push(...(done.notAdded || []));
+          if (done.site) toSites.push(`${done.site.label} model “${done.site.title}”`);
         } catch (error) {
           scanError = errorText(error);
         }
@@ -249,7 +252,8 @@ export function UploadDialog() {
           inLibrary >= uploaded && !notAdded.length
             ? `${uploaded === 1 ? 'it is' : 'all are'} in the library.`
             : `${inLibrary} of them in the library. Not added: ${why || 'larger than the scan limit (Settings → Scanning → File Size)'}.`;
-        setSummary(`Uploaded ${files}${where}; ${added}${failed && !cancelled ? ` ${failed} failed.` : ''}`);
+        const matched = toSites.length ? ` Added to the ${toSites.join(' and the ')} already in your library.` : '';
+        setSummary(`Uploaded ${files}${where}; ${added}${matched}${failed && !cancelled ? ` ${failed} failed.` : ''}`);
       }
     } else if (failed) {
       setSummary('Nothing was uploaded.');
