@@ -116,63 +116,73 @@ export function BambuddyDialog({ onClose }: { onClose: () => void }) {
   const connected = !!status?.url && !!status.keySet;
   return (
     <FormModal id="jp-bambuddy" title="Import from Bambuddy" onClose={onClose} onSubmit={save} saveLabel="Import" busy={busy || !status} error={error}>
-      <p className="jp-meta">
-        Brings in the spools of Bambuddy’s inventory: brands, filaments (brand, material and color), places and each spool’s Bambu RFID, so the AMS knows it.
-        Importing again adds the new spools{update ? ' and updates the grams used of the ones already here' : ''}.
-      </p>
-      {isAdmin ? (
-        <>
-          <Field label="Bambuddy’s address" htmlFor="jp-bambuddy-url" hint="As you open it in your browser, for example http://192.168.1.10:8000">
-            <input id="jp-bambuddy-url" type="url" value={url} placeholder="http://192.168.1.10:8000" onChange={(event) => setUrl(event.target.value)} />
-          </Field>
-          <Field
-            label="API key"
-            htmlFor="jp-bambuddy-key"
-            hint="In Bambuddy, Settings → API Keys: make a key with only Read Status ticked; it can read the inventory and change nothing."
-          >
-            <input
-              id="jp-bambuddy-key"
-              type="password"
-              autoComplete="off"
-              value={apiKey}
-              placeholder={status?.keySet ? 'Saved (type a new one to replace it)' : 'Paste the key'}
-              onChange={(event) => setApiKey(event.target.value)}
-            />
-          </Field>
-          <div className="jp-bambuddy__test">
-            <Button size="sm" id="jp-bambuddy-test" disabled={testing || (!url.trim() && !status?.url)} onClick={() => void runTest()}>
-              {testing ? 'Testing…' : 'Test'}
-            </Button>
-            {test && (
-              <span className={test.ok ? 'jp-meta' : 'jp-filament-form__error'} id="jp-bambuddy-test-result" role="status">
-                {test.message}
-              </span>
-            )}
-          </div>
-        </>
-      ) : (
-        <p className="jp-meta" id="jp-bambuddy-connection">
-          {connected
-            ? `Imports from Bambuddy at ${status?.url}.`
-            : 'An admin enters Bambuddy’s address and an API key here. Until then, import the CSV it exports.'}
-        </p>
-      )}
-      <label className="jp-filament-form__check">
-        <input id="jp-bambuddy-update" type="checkbox" checked={update} onChange={(event) => setUpdate(event.target.checked)} />
-        <span>Update spools imported before (grams used, archived)</span>
-      </label>
-      <Field
-        label="Or a file"
-        htmlFor="jp-bambuddy-file"
-        hint="Bambuddy’s Inventory → Export CSV. With a file chosen, the import reads it instead of asking Bambuddy."
-      >
-        <input id="jp-bambuddy-file" type="file" accept=".csv,text/csv" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-      </Field>
-      {status?.lastImport && (
+      <div className="jp-bambuddy">
         <p className="jp-meta">
-          Last import {new Date(status.lastImport.at).toLocaleString()}: {status.lastImport.imported} new, {status.lastImport.updated} updated.
+          Brings in the spools of Bambuddy’s inventory: brands, filaments (brand, material and color), places and each spool’s Bambu RFID, so the AMS knows it.
+          Importing again adds the new spools{update ? ' and updates the grams used of the ones already here' : ''}.
         </p>
-      )}
+        {isAdmin ? (
+          <>
+            <Field label="Bambuddy’s address" htmlFor="jp-bambuddy-url" hint="As you open it in your browser, for example http://192.168.1.10:8000">
+              <input
+                id="jp-bambuddy-url"
+                className="jp-input"
+                type="url"
+                value={url}
+                placeholder="http://192.168.1.10:8000"
+                onChange={(event) => setUrl(event.target.value)}
+              />
+            </Field>
+            <Field
+              label="API key"
+              htmlFor="jp-bambuddy-key"
+              hint="In Bambuddy, Settings → API Keys: make a key with only Read Status ticked; it can read the inventory and change nothing."
+            >
+              <input
+                id="jp-bambuddy-key"
+                className="jp-input"
+                type="password"
+                autoComplete="off"
+                value={apiKey}
+                placeholder={status?.keySet ? 'Saved (type a new one to replace it)' : 'Paste the key'}
+                onChange={(event) => setApiKey(event.target.value)}
+              />
+            </Field>
+            <div className="jp-bambuddy__test">
+              <Button size="sm" id="jp-bambuddy-test" disabled={testing || (!url.trim() && !status?.url)} onClick={() => void runTest()}>
+                {testing ? 'Testing…' : 'Test'}
+              </Button>
+              {test && (
+                <span className={test.ok ? 'jp-meta' : 'jp-filament-form__error'} id="jp-bambuddy-test-result" role="status">
+                  {test.message}
+                </span>
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="jp-meta" id="jp-bambuddy-connection">
+            {connected
+              ? `Imports from Bambuddy at ${status?.url}.`
+              : 'An admin enters Bambuddy’s address and an API key here. Until then, import the CSV it exports.'}
+          </p>
+        )}
+        <label className="jp-filament-form__check">
+          <input id="jp-bambuddy-update" type="checkbox" checked={update} onChange={(event) => setUpdate(event.target.checked)} />
+          <span>Update spools imported before (grams used, archived)</span>
+        </label>
+        <Field
+          label="Or a file"
+          htmlFor="jp-bambuddy-file"
+          hint="Bambuddy’s Inventory → Export CSV. With a file chosen, the import reads it instead of asking Bambuddy."
+        >
+          <input id="jp-bambuddy-file" type="file" accept=".csv,text/csv" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        </Field>
+        {status?.lastImport && (
+          <p className="jp-meta">
+            Last import {new Date(status.lastImport.at).toLocaleString()}: {status.lastImport.imported} new, {status.lastImport.updated} updated.
+          </p>
+        )}
+      </div>
     </FormModal>
   );
 }

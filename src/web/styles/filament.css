@@ -1792,11 +1792,19 @@
   gap: var(--jp-space-3);
 }
 
-/* Import from Bambuddy (filament/BambuddyDialog.tsx; fork): Test and its answer on one line. */
+/* Import from Bambuddy (filament/BambuddyDialog.tsx; fork): one column; Test and its answer on one line. */
+.jp-bambuddy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-4);
+}
+.jp-bambuddy > p {
+  margin: 0;
+}
 .jp-bambuddy__test {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--jp-space-2);
-  margin: 0 0 var(--jp-space-3);
+  margin-top: calc(-1 * var(--jp-space-2));
 }
