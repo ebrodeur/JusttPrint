@@ -64,6 +64,20 @@ function needsTokenError() {
   return error;
 }
 
+/**
+ * Printables asks for a Cloudflare Turnstile check (a CAPTCHA only a browser passes) before each
+ * download link, since December 2026. JusttPrint does not try to get around it: the files are
+ * downloaded in a browser and added with Upload to Library, as for MakerWorld.
+ */
+function browserOnlyError() {
+  return Object.assign(
+    new Error(
+      'Printables now lets only a browser download files (a Cloudflare check before each download). Open the model on Printables, download its files there (Download all model files gives one zip), then use Upload to Library in the model’s Files list'
+    ),
+    { code: 'BROWSER_ONLY' }
+  );
+}
+
 /** Thingiverse (its site and its API) sometimes puts every request behind Cloudflare's browser check. */
 function blockedError() {
   return Object.assign(
@@ -231,6 +245,7 @@ async function fileUrl(link, file, fetchImpl) {
     const answer = data && data.getDownloadLink;
     if (!answer || !answer.ok || !answer.output || !answer.output.link) {
       const why = answer && answer.errors && answer.errors[0] && answer.errors[0].messages && answer.errors[0].messages[0];
+      if (why === 'turnstile_verification_failed') throw browserOnlyError();
       throw new Error(
         why === 'files_cannot_be_downloaded' ? `Printables does not let ${file.name} be downloaded` : `Printables gave no download link for ${file.name}`
       );
@@ -410,6 +425,7 @@ const setFileGap = (ms) => {
 
 module.exports = {
   DOWNLOAD_ALL_SETTING,
+  browserOnlyError,
   FILE_HOSTS,
   blockedError,
   downloadFiles,

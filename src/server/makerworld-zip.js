@@ -21,6 +21,25 @@ const MAX_SEGMENT = 200;
 /** The id a MakerWorld model file is kept under in site_files (the download check reads it). */
 const makerWorldFileId = (file) => `mwfile:${file.folder || ''}${file.name}`;
 
+/** The id a listed file is kept under: MakerWorld's by folder and name, Printables' and Thingiverse's by their file id. */
+const siteFileId = (site, file) => (site === 'makerworld' ? makerWorldFileId(file) : `file:${file.id}`);
+
+/**
+ * Where a file of a Printables or Thingiverse zip goes: their zips keep the model files in a
+ * files/ folder and the pictures in images/, with a license and readme beside them. The model
+ * files go in the model's folder; pictures, videos and documents in its image/, video/ and
+ * document/ folders, as a download puts them.
+ * @param {string} rel
+ */
+function siteZipPath(rel) {
+  const parts = rel.split('/');
+  if (parts.length > 1 && /^(files|images|documents?)$/i.test(parts[0])) parts.shift();
+  const name = parts[parts.length - 1];
+  const modelFolders = require('./model-folders');
+  const kind = modelFolders.kindOf(name);
+  return kind ? `${modelFolders.KINDS[kind].dir}/${name}` : parts.join('/');
+}
+
 /**
  * A zip entry's path as safe relative folders and a name, or null to skip it: folders, hidden
  * files and macOS's __MACOSX copies are skipped, and nothing may climb out of the model's folder.
@@ -59,9 +78,9 @@ function withoutWrapper(paths, siteFolders) {
  * paths relative to `target` ("for X2D/Drawer.stl").
  * @param {string} target
  * @param {string} zipPath
- * @param {{ details?: any }} [options]
+ * @param {{ details?: any, site?: string }} [options] `site`: printables and thingiverse zips are laid out as a download (siteZipPath)
  */
-async function unpackZip(target, zipPath, { details = null } = {}) {
+async function unpackZip(target, zipPath, { details = null, site = 'makerworld' } = {}) {
   const StreamZip = require('node-stream-zip');
   const { placeWithoutReplacing } = require('./uploads');
   const siteFolders = new Set((details && Array.isArray(details.files) ? details.files : []).map((f) => String(f.folder || '').split('/')[0]).filter(Boolean));
@@ -74,10 +93,11 @@ async function unpackZip(target, zipPath, { details = null } = {}) {
     if (wanted.length > MAX_ENTRIES) throw new Error(`The zip has more than ${MAX_ENTRIES} files`);
     const unpacked = wanted.reduce((sum, item) => sum + (Number(item.entry.size) || 0), 0);
     if (unpacked > MAX_UNPACKED_BYTES) throw new Error('The zip unpacks to more than 20 GB');
-    const rels = withoutWrapper(
+    const bare = withoutWrapper(
       wanted.map((item) => String(item.rel)),
       siteFolders
     );
+    const rels = site === 'makerworld' ? bare : bare.map(siteZipPath);
     for (let i = 0; i < wanted.length; i++) {
       const rel = rels[i];
       const into = path.join(target, path.dirname(rel));
@@ -110,9 +130,10 @@ async function unpackZip(target, zipPath, { details = null } = {}) {
  * `id` "mwfile:<folder><name>".
  * @param {string} target
  * @param {string[]} rels paths relative to `target`
- * @param {any} details MakerWorld's details (files: [{ name, folder, size }])
+ * @param {any} details the site's details (files: [{ id, name, folder, size }])
+ * @param {string} [site] makerworld (ids "mwfile:…"), else printables or thingiverse (ids "file:<id>")
  */
-function matchSiteFiles(target, rels, details) {
+function matchSiteFiles(target, rels, details, site = 'makerworld') {
   const list = details && Array.isArray(details.files) ? details.files : [];
   const taken = new Set();
   const key = (folder, name) => `${folder || ''}${name}`.normalize('NFC').toLowerCase();
@@ -135,9 +156,9 @@ function matchSiteFiles(target, rels, details) {
     }
     if (!file) continue;
     taken.add(file);
-    matches.push({ rel, id: makerWorldFileId(file) });
+    matches.push({ rel, id: siteFileId(site, file) });
   }
   return matches;
 }
 
-module.exports = { makerWorldFileId, matchSiteFiles, safeEntryPath, unpackZip, withoutWrapper };
+module.exports = { makerWorldFileId, matchSiteFiles, safeEntryPath, siteFileId, siteZipPath, unpackZip, withoutWrapper };

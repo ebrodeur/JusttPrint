@@ -106,6 +106,16 @@ function makerWorldLink(url) {
   return link;
 }
 
+/** Sites whose files can be downloaded in a browser and added with Upload to Library. */
+const UPLOAD_SITES = { makerworld: 'makerworld.com', printables: 'printables.com', thingiverse: 'thingiverse.com' };
+
+/** A MakerWorld, Printables or Thingiverse model link (Upload to Library). */
+function uploadLink(url) {
+  const link = parseModelLink(url);
+  if (!link || !UPLOAD_SITES[link.site]) throw new Error('Not a MakerWorld, Printables or Thingiverse model link');
+  return link;
+}
+
 async function fetchDesign(link, fetchImpl, headers = {}) {
   const response = await fetchImpl(`https://makerworld.com/api/v1/design-service/design/${link.id}`, {
     headers: { 'user-agent': USER_AGENT, accept: 'application/json', ...headers },
@@ -678,14 +688,16 @@ async function finishFolder(target, details, link, mainName, ctx) {
  * model into the files.
  */
 async function prepareManualFolder({ url, folder }) {
-  const link = makerWorldLink(url);
+  const link = uploadLink(url);
   const ctx = require('./path-context').networkPathContext();
   const parent = require('./uploads').checkWritableFolder(folder, ctx);
   const { details } = (await getDetails(link.url)) || {};
-  if (!details) throw new Error('MakerWorld has no model with this number');
+  if (!details) throw new Error(`${SITES[link.site].label} has no model with this number`);
   // The model's folder from an earlier download, else from files added here before, so its files stay together.
   const key = linkKey(link);
-  return { folder: earlierFolder(key, ctx) || addedByHandFolder(key, ctx) || makeModelFolder(parent, details) };
+  return {
+    folder: earlierFolder(key, ctx) || addedByHandFolder(key, ctx, link.site) || makeModelFolder(parent, { ...details, site: link.site, id: String(link.id) })
+  };
 }
 
 /**
@@ -693,11 +705,11 @@ async function prepareManualFolder({ url, folder }) {
  * Downloaded Files…) are not download records, so without this a second batch made "Name (2)".
  * Null when there is none JusttPrint can write to.
  */
-function addedByHandFolder(key, ctx) {
+function addedByHandFolder(key, ctx, site = 'makerworld') {
   const modelFolders = require('./model-folders');
   const rows = database.db
-    .prepare("SELECT filePath, source FROM models WHERE filePath NOT LIKE 'url::%' AND source LIKE '%makerworld.com%' ORDER BY id DESC")
-    .all();
+    .prepare("SELECT filePath, source FROM models WHERE filePath NOT LIKE 'url::%' AND source LIKE ? ORDER BY id DESC")
+    .all(`%${UPLOAD_SITES[site] || UPLOAD_SITES.makerworld}%`);
   for (const { filePath, source } of rows) {
     if (linkKey(parseModelLink(source)) !== key || !modelFolders.folderOfFile(filePath)) continue;
     try {
@@ -711,13 +723,13 @@ function addedByHandFolder(key, ctx) {
 
 /** @param {{ url: string, folder: string, files?: string[] | null }} request */
 async function finishManualFolder({ url, folder, files = null }) {
-  const link = makerWorldLink(url);
+  const link = uploadLink(url);
   const ctx = require('./path-context').networkPathContext();
   const target = require('./uploads').checkWritableFolder(folder, ctx);
   const { details } = (await getDetails(link.url)) || {};
-  if (!details) throw new Error('MakerWorld has no model with this number');
-  // MakerWorld's zip of the model files is unpacked into the folder, keeping its folders, and
-  // removed; each file MakerWorld lists is kept as downloaded (makerworld-zip.js).
+  if (!details) throw new Error(`${SITES[link.site].label} has no model with this number`);
+  // The site's zip of the model files is unpacked into the folder, keeping its folders, and
+  // removed; each file the site lists is kept as downloaded (makerworld-zip.js).
   const zipper = require('./makerworld-zip');
   /** @type {string[] | null} */
   let added = null;
@@ -727,13 +739,13 @@ async function finishManualFolder({ url, folder, files = null }) {
     for (const name of files.map((f) => path.basename(String(f)))) {
       const full = path.join(target, name);
       if (/\.zip$/i.test(name) && fs.existsSync(full)) {
-        const rels = await zipper.unpackZip(target, full, { details });
+        const rels = await zipper.unpackZip(target, full, { details, site: link.site });
         unpacked += rels.length;
         added.push(...rels);
       } else added.push(name);
     }
     const record = table().prepare('INSERT OR REPLACE INTO site_files (file_path, key, profile_id) VALUES (?, ?, ?)');
-    for (const { rel, id } of zipper.matchSiteFiles(target, added, details)) record.run(path.join(target, rel), linkKey(link), id);
+    for (const { rel, id } of zipper.matchSiteFiles(target, added, details, link.site)) record.run(path.join(target, rel), linkKey(link), id);
   }
   // The files keep MakerWorld's names: the folder carries the model's.
   const mainName = mainFileName(target, added);

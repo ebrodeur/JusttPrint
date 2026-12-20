@@ -91,6 +91,28 @@ async function main() {
   fs.writeFileSync(path.join(target, 'Mine.stl'), 'x');
   assert.deepStrictEqual(zipper.matchSiteFiles(target, ['Mine.stl', 'Riser.3mf'], details), []);
 
+  // Printables' and Thingiverse's zips: files/ into the model's folder, pictures and documents into theirs.
+  assert.strictEqual(zipper.siteZipPath('files/Clip.stl'), 'Clip.stl');
+  assert.strictEqual(zipper.siteZipPath('images/photo.jpg'), 'image/photo.jpg');
+  assert.strictEqual(zipper.siteZipPath('LICENSE.txt'), 'document/LICENSE.txt');
+  assert.strictEqual(zipper.siteZipPath('parts/Clip.stl'), 'parts/Clip.stl', 'other folders are kept');
+  const printables = path.join(tmp, 'Clip');
+  fs.mkdirSync(printables);
+  const printablesZip = path.join(printables, 'clip-model_files.zip');
+  fs.writeFileSync(
+    printablesZip,
+    zipSync({
+      'clip-model/files/Clip.stl': strToU8('solid clip'),
+      'clip-model/images/clip.png': strToU8('png'),
+      'clip-model/LICENSE.txt': strToU8('CC0'),
+      'clip-model/README.txt': strToU8('readme')
+    })
+  );
+  const printablesDetails = { files: [{ id: '4085058', name: 'Clip.stl', folder: null, size: 10 }] };
+  const unpackedPrintables = await zipper.unpackZip(printables, printablesZip, { details: printablesDetails, site: 'printables' });
+  assert.deepStrictEqual(unpackedPrintables.map(rel).sort(), ['Clip.stl', 'document/LICENSE.txt', 'document/README.txt', 'image/clip.png']);
+  assert.deepStrictEqual(zipper.matchSiteFiles(printables, unpackedPrintables, printablesDetails, 'printables'), [{ rel: 'Clip.stl', id: 'file:4085058' }]);
+
   // A broken zip is refused and kept for another try.
   const broken = path.join(target, 'broken.zip');
   fs.writeFileSync(broken, 'not a zip');

@@ -35,6 +35,7 @@ async function main() {
 
   const calls = [];
   let fileHost = 'files.printables.com';
+  let turnstile = false;
   let cloudflare = false;
   let cloudflarePage = false;
   const json = (value, init) => new Response(JSON.stringify(value), init);
@@ -89,6 +90,8 @@ async function main() {
       }
       if (/getDownloadLink/.test(query)) {
         if (variables.id === '9') return json({ data: { getDownloadLink: { ok: false, errors: [{ messages: ['files_cannot_be_downloaded'] }] } } });
+        if (turnstile)
+          return json({ data: { getDownloadLink: { ok: false, errors: [{ field: 'non_field_error', messages: ['turnstile_verification_failed'] }] } } });
         return json({ data: { getDownloadLink: { ok: true, output: { link: `https://${fileHost}/media/${variables.id}?sig=x` } } } });
       }
     }
@@ -227,7 +230,41 @@ async function main() {
   );
   assert.ok(!fs.existsSync(path.join(library, 'Parametric Laptop Stand (3)')), 'a failed download leaves no empty folder');
   fileHost = 'files.printables.com';
+  // Printables' browser check (Cloudflare Turnstile) before each download: says to use a browser and Upload to Library.
+  turnstile = true;
+  await assert.rejects(siteFiles.downloadFiles({ url: PRINTABLES, folder: library, fileIds: ['1'] }, { fetchImpl: web }), (error) => {
+    assert.strictEqual(error.code, 'BROWSER_ONLY');
+    assert.match(error.message, /only a browser .*Upload to Library/);
+    return true;
+  });
+  turnstile = false;
   await assert.rejects(siteFiles.downloadFiles({ url: PRINTABLES, folder: '/etc' }, { fetchImpl: web }), /outside|cannot|library/i);
+
+  // Files downloaded on Printables in a browser: Upload to Library puts them, or its zip unpacked, in the model's folder.
+  {
+    const siteDetails = require('../src/server/site-details');
+    const { zipSync, strToU8 } = require('fflate');
+    const prepared = await siteDetails.prepareManualFolder({ url: PRINTABLES, folder: library });
+    const into = prepared.folder;
+    assert.ok(fs.readdirSync(into).length > 0, "the model's folder from an earlier download");
+    fs.writeFileSync(
+      path.join(prepared.folder, 'stand_model_files.zip'),
+      zipSync({ 'stand/files/Pins.step': strToU8('x'.repeat(50)), 'stand/files/Extra.stl': strToU8('solid extra'), 'stand/LICENSE.txt': strToU8('CC BY') })
+    );
+    database.db.prepare("DELETE FROM site_files WHERE profile_id = 'file:4'").run();
+    const added = await siteDetails.finishManualFolder({ url: PRINTABLES, folder: prepared.folder, files: ['stand_model_files.zip'] });
+    assert.strictEqual(added.unpacked, 3);
+    assert.ok(!fs.existsSync(path.join(into, 'stand_model_files.zip')), 'the zip is removed');
+    assert.ok(fs.existsSync(path.join(into, 'Extra.stl')) && fs.existsSync(path.join(into, 'document', 'LICENSE.txt')));
+    assert.ok(
+      database.db.prepare("SELECT 1 FROM site_files WHERE profile_id = 'file:4' AND file_path LIKE ?").get(`${path.join(into, 'Pins')}%`),
+      "matched to Printables' file list"
+    );
+    await assert.rejects(
+      siteDetails.prepareManualFolder({ url: 'https://example.com/model/1', folder: library }),
+      /Not a MakerWorld, Printables or Thingiverse/
+    );
+  }
 
   // --- Thingiverse: needs a token ---
   await assert.rejects(siteFiles.listFiles(THINGIVERSE, web), (error) => error.code === 'THINGIVERSE_TOKEN');

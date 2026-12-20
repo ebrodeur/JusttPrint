@@ -72,48 +72,15 @@ function SiteActions({ result, currentPath, onChanged }: { result: SiteDetailsRe
       {canDownload && (
         <div className="jp-model-files__actions">
           {details.site === 'makerworld' ? (
-            <>
-              <Button
-                size="sm"
-                icon={Download}
-                id="jp-mw-download"
-                title="Download MakerWorld's print profiles (3MF projects) into this model"
-                onClick={() => window.openMakerWorldDownload?.(details, { profileId: downloads.find((d) => d.filePath === currentPath)?.profileId, downloads })}
-              >
-                Download Print Profiles…
-              </Button>
-              <a
-                className="jp-btn jp-btn--secondary jp-btn--sm jp-model-files__link"
-                href={details.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                id="jp-mw-get-files"
-              >
-                Get Files on MakerWorld <ExternalLink size={12} aria-hidden="true" />
-              </a>
-              <Button
-                size="sm"
-                icon={Upload}
-                id="jp-mw-upload"
-                title="Adds the files, or MakerWorld's zip of them, to this model"
-                disabled={busy}
-                onClick={() => input.current?.click()}
-              >
-                Upload to Library…
-              </Button>
-              <input
-                ref={input}
-                type="file"
-                multiple
-                hidden
-                id="jp-mw-upload-input"
-                onChange={(event) => {
-                  const chosen = Array.from(event.target.files || []);
-                  event.target.value = '';
-                  void upload(chosen);
-                }}
-              />
-            </>
+            <Button
+              size="sm"
+              icon={Download}
+              id="jp-mw-download"
+              title="Download MakerWorld's print profiles (3MF projects) into this model"
+              onClick={() => window.openMakerWorldDownload?.(details, { profileId: downloads.find((d) => d.filePath === currentPath)?.profileId, downloads })}
+            >
+              Download Print Profiles…
+            </Button>
           ) : details.filesNeedToken ? (
             isAdmin && (
               <Button size="sm" onClick={() => openSetting('thingiverse')}>
@@ -121,22 +88,60 @@ function SiteActions({ result, currentPath, onChanged }: { result: SiteDetailsRe
               </Button>
             )
           ) : (
-            <Button
-              size="sm"
-              icon={Download}
-              id="jp-site-download"
-              title={`Download files from ${label} into this model`}
-              disabled={!details.files.length}
-              onClick={() => window.openSiteFilesDownload?.(details, downloads)}
-            >
-              Download Files…
-            </Button>
+            details.site === 'thingiverse' && (
+              <Button
+                size="sm"
+                icon={Download}
+                id="jp-site-download"
+                title={`Download files from ${label} into this model`}
+                disabled={!details.files.length}
+                onClick={() => window.openSiteFilesDownload?.(details, downloads)}
+              >
+                Download Files…
+              </Button>
+            )
           )}
+          <a
+            className="jp-btn jp-btn--secondary jp-btn--sm jp-model-files__link"
+            href={details.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            id={details.site === 'makerworld' ? 'jp-mw-get-files' : 'jp-site-get-files'}
+          >
+            Get Files on {label} <ExternalLink size={12} aria-hidden="true" />
+          </a>
+          <Button
+            size="sm"
+            icon={Upload}
+            id={details.site === 'makerworld' ? 'jp-mw-upload' : 'jp-site-upload'}
+            title={`Adds the files, or ${label}'s zip of them, to this model`}
+            disabled={busy}
+            onClick={() => input.current?.click()}
+          >
+            Upload to Library…
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            multiple
+            hidden
+            id={details.site === 'makerworld' ? 'jp-mw-upload-input' : 'jp-site-upload-input'}
+            onChange={(event) => {
+              const chosen = Array.from(event.target.files || []);
+              event.target.value = '';
+              void upload(chosen);
+            }}
+          />
         </div>
       )}
       {details.site === 'makerworld' && canDownload && (
         <p className="jp-meta jp-model-files__hint">
           MakerWorld lets only a browser download the model files: get them there (one zip is fine), then Upload to Library adds them here.
+        </p>
+      )}
+      {details.site === 'printables' && canDownload && (
+        <p className="jp-meta jp-model-files__hint">
+          Printables lets only a browser download files: get them there (Download all model files gives one zip), then Upload to Library adds them here.
         </p>
       )}
       {message && (
