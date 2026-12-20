@@ -31,7 +31,7 @@ const TABLES = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
-  // source: manual | catalog (FilamentHub's filament_profiles_db.json) | spoolman
+  // source: manual | catalog (FilamentHub's filament_profiles_db.json) | spoolman | bambuddy (fork)
   `CREATE TABLE IF NOT EXISTS filament_profiles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     brand_id INTEGER REFERENCES filament_brands(id) ON DELETE SET NULL,

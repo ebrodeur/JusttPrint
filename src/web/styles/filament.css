@@ -1791,3 +1791,12 @@
   align-items: flex-start;
   gap: var(--jp-space-3);
 }
+
+/* Import from Bambuddy (filament/BambuddyDialog.tsx; fork): Test and its answer on one line. */
+.jp-bambuddy__test {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--jp-space-2);
+  margin: 0 0 var(--jp-space-3);
+}

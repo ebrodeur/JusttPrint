@@ -41,7 +41,9 @@ const SETTING_KEYS = {
   /** Where low-stock alerts go: the Discord webhook and the email server with its password (alert-delivery.js). */
   alertDelivery: 'alertDelivery',
   /** Home Assistant's address and long-lived access token (home-assistant.js). */
-  homeAssistant: 'homeAssistant'
+  homeAssistant: 'homeAssistant',
+  /** Bambuddy's address and API key for the spool import (bambuddy.js; fork). */
+  bambuddy: 'bambuddy'
 };
 
 /** Settings that must never be read or written through the generic settings API. */

@@ -27,7 +27,7 @@ import { PhotoBlock } from './Photo';
  * delete them; viewers see them. Deleting a filament or a brand keeps its spools as they are.
  */
 
-const SOURCE_LABELS: Record<FilamentProfile['source'], string> = { manual: 'Added by hand', catalog: 'Catalogue', spoolman: 'Spoolman' };
+const SOURCE_LABELS: Record<FilamentProfile['source'], string> = { manual: 'Added by hand', catalog: 'Catalogue', spoolman: 'Spoolman', bambuddy: 'Bambuddy' };
 
 type Tab = 'filaments' | 'brands';
 

@@ -1,3 +1,4 @@
+import { BambuddyDialog } from '../filament/BambuddyDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { formatTemperature } from '../units';
 import { BookOpen, CircleDot, Download, Layers, LayoutDashboard, LayoutGrid, MapPin, Pin, Plus, Star, Table2, Tag, Upload, X } from 'lucide-react';
@@ -135,7 +136,7 @@ type Dialog =
   | { kind: 'weigh' | 'dry' | 'move' | 'load'; spool: Spool }
   | { kind: 'finish-drying'; sessionId: number; name: string }
   | { kind: 'profile'; profile: FilamentProfile | null }
-  | { kind: 'catalog' | 'spoolman' | 'places' | 'shopping' | 'labels' | 'filaments' | 'export' | 'csv' };
+  | { kind: 'catalog' | 'spoolman' | 'bambuddy' | 'places' | 'shopping' | 'labels' | 'filaments' | 'export' | 'csv' };
 
 /** "24 spools · 3 running low · 1 drying". */
 function headline(summary: FilamentSummary, drying: number) {
@@ -436,6 +437,9 @@ export function FilamentPage({ section = '' }: { section?: string }) {
         <Button variant="ghost" icon={Upload} onClick={() => setDialog({ kind: 'spoolman' })} id="jp-import-spoolman">
           Import from Spoolman
         </Button>
+        <Button variant="ghost" icon={Upload} onClick={() => setDialog({ kind: 'bambuddy' })} id="jp-import-bambuddy">
+          Import from Bambuddy
+        </Button>
         <Button variant="ghost" icon={Upload} onClick={() => setDialog({ kind: 'csv' })} id="jp-import-csv-open">
           Import a CSV
         </Button>
@@ -484,7 +488,7 @@ export function FilamentPage({ section = '' }: { section?: string }) {
       ) : !spools.length ? (
         <Panel>
           <EmptyState icon={CircleDot} title="No spools yet" action={addButtons}>
-            Pick your filament from the catalogue, type it in, or bring over your Spoolman inventory.
+            Pick your filament from the catalogue, type it in, or bring over your Spoolman or Bambuddy inventory.
           </EmptyState>
         </Panel>
       ) : (
@@ -498,7 +502,9 @@ export function FilamentPage({ section = '' }: { section?: string }) {
                   case 'add':
                     return (
                       <Tile key={id} variant="quiet" title="Add a spool" cols={2}>
-                        <p className="jp-filament__add-text">Pick it from the filament catalogue, type it in, or bring over your Spoolman inventory.</p>
+                        <p className="jp-filament__add-text">
+                          Pick it from the filament catalogue, type it in, or bring over your Spoolman or Bambuddy inventory.
+                        </p>
                         {addButtons}
                       </Tile>
                     );
@@ -657,6 +663,7 @@ export function FilamentPage({ section = '' }: { section?: string }) {
       {dialog?.kind === 'finish-drying' && <FinishDryingDialog sessionId={dialog.sessionId} name={dialog.name} onClose={close} />}
       {dialog?.kind === 'catalog' && <CatalogDialog onClose={close} onPicked={(preset) => setDialog({ kind: 'spool', preset })} />}
       {dialog?.kind === 'spoolman' && <SpoolmanDialog onClose={close} />}
+      {dialog?.kind === 'bambuddy' && <BambuddyDialog onClose={close} />}
       {dialog?.kind === 'places' && <PlacesDialog onClose={close} onShow={showPlace} />}
       {dialog?.kind === 'export' && <ExportSpoolsDialog onClose={close} />}
       {dialog?.kind === 'csv' && <ImportCsvDialog onClose={close} />}

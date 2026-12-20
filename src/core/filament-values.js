@@ -7,7 +7,7 @@
  */
 
 const SPOOL_STATUSES = ['active', 'storage', 'archived'];
-const PROFILE_SOURCES = ['manual', 'catalog', 'spoolman'];
+const PROFILE_SOURCES = ['manual', 'catalog', 'spoolman', 'bambuddy'];
 
 const now = () => new Date().toISOString();
 

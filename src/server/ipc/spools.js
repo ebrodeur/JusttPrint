@@ -44,3 +44,9 @@ ipcMain.handle('set-spool-photo', (event, id, photo) => {
   return spools.getSpool(database.db, Number(id));
 });
 ipcMain.handle('import-spoolman', (event, data) => changed(importSpoolman(database.db, data, { userId: userId(event) }), event));
+
+// Bambuddy's inventory (fork; src/server/bambuddy.js): its address and API key, and the import.
+ipcMain.handle('get-bambuddy', () => require('../bambuddy').status());
+ipcMain.handle('save-bambuddy', (event, input) => require('../bambuddy').save(input || {}));
+ipcMain.handle('test-bambuddy', () => require('../bambuddy').test());
+ipcMain.handle('import-bambuddy', async (event, input) => changed(await require('../bambuddy').importSpools(input || {}, { userId: userId(event) }), event));

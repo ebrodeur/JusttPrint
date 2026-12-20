@@ -4338,6 +4338,49 @@ async function browserChecks(base, wsUrl, session) {
       Array.isArray(allSpools.result) && allSpools.result.length === 2,
       JSON.stringify(allSpools.result?.length)
     );
+    // Import from Bambuddy (fork; src/web/filament/BambuddyDialog.tsx): its CSV export, and the API key kept from the settings API.
+    await page.click('#jp-import-bambuddy');
+    const bambuddyFields = await page.waitForSelector('#jp-bambuddy-url', { timeout: 10000 }).then(
+      async () => (await page.isVisible('#jp-bambuddy-key')) && (await page.isVisible('#jp-bambuddy-update')),
+      () => false
+    );
+    await page.setInputFiles('#jp-bambuddy-file', {
+      name: 'bambuddy_inventory.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'id,material,brand,subtype,color_name,rgba,label_weight,weight_used,storage_location\n51,PETG,Bambu Lab,HF,E2E Jade,F5F5F0FF,1000,250,E2E Dry Box\n'
+      )
+    });
+    await page.click('#jp-bambuddy button[type=submit]');
+    const bambuddyImported = await page
+      .waitForSelector('#jp-bambuddy-result', { timeout: 10000 })
+      .then((el) => el.textContent())
+      .catch(() => '');
+    await page.click('#jp-bambuddy-dialog button:has-text("Done")').catch(() => {});
+    const bambuddySpool = ((await invoke(base, session, 'get-spools', [{}])).result || []).find((s) => s.source_ref === 'bambuddy:51');
+    await invoke(base, session, 'save-bambuddy', [{ url: 'http://127.0.0.1:9', apiKey: 'bb_e2e_0123456789abcdef' }]);
+    const bambuddyStatus = (await invoke(base, session, 'get-bambuddy')).result;
+    const bambuddySecret = (await invoke(base, session, 'get-setting', ['bambuddy'])).result;
+    check(
+      'Import from Bambuddy reads its CSV export, and its API key never leaves the server',
+      bambuddyFields &&
+        /^1 spool imported/.test(bambuddyImported.trim()) &&
+        bambuddySpool?.material === 'PETG' &&
+        bambuddySpool?.remaining === 750 &&
+        bambuddySpool?.location_name === 'E2E Dry Box' &&
+        bambuddyStatus?.keySet === true &&
+        !JSON.stringify(bambuddyStatus).includes('bb_e2e') &&
+        !bambuddySecret,
+      JSON.stringify({
+        bambuddyFields,
+        bambuddyImported,
+        bambuddySpool: bambuddySpool && [bambuddySpool.material, bambuddySpool.remaining, bambuddySpool.location_name],
+        bambuddyStatus,
+        bambuddySecret: !!bambuddySecret
+      })
+    );
+    if (bambuddySpool) await invoke(base, session, 'delete-spool', [bambuddySpool.id]);
+    await invoke(base, session, 'save-bambuddy', [{ url: '', apiKey: '' }]);
 
     // Phase 4: a sliced two-plate 3MF's filament, the check, the card, the filter, and Log Print taking grams off spools.
     try {

@@ -990,7 +990,7 @@ export interface FilamentProfile {
   /** An uploaded photo (/api/photo/…), else the link in photo_url, else null. */
   photo?: string | null;
   notes?: string | null;
-  source: 'manual' | 'catalog' | 'spoolman';
+  source: 'manual' | 'catalog' | 'spoolman' | 'bambuddy';
   spool_count?: number;
 }
 
@@ -1183,6 +1183,20 @@ export interface SpoolmanImport {
   brands: number;
   profiles: number;
   locations: number;
+}
+
+/** What a Bambuddy import did (src/core/bambuddy-import.js). */
+export interface BambuddyImport extends SpoolmanImport {
+  total: number;
+  /** Spools imported before whose grams used or archived state changed in Bambuddy. */
+  updated: number;
+}
+
+/** Bambuddy's address, whether an API key is saved (never the key), and the last import. */
+export interface BambuddyStatus {
+  url: string;
+  keySet: boolean;
+  lastImport: { at: string; imported: number; updated: number } | null;
 }
 
 /** What the spool form sends: a Spool's columns, `remaining` for grams left, a brand by name. */
@@ -1426,6 +1440,10 @@ export const filament = {
   archive: (id: number, archived: boolean) => callAction<SpoolDetail>('archive-spool', id, archived),
   removeSpool: (id: number) => callAction<boolean>('delete-spool', id),
   importSpoolman: (data: unknown) => callAction<SpoolmanImport>('import-spoolman', data),
+  bambuddy: () => callAction<BambuddyStatus>('get-bambuddy'),
+  saveBambuddy: (input: { url?: string; apiKey?: string | null }) => callAction<BambuddyStatus>('save-bambuddy', input),
+  testBambuddy: () => callAction<{ ok: boolean; message: string }>('test-bambuddy'),
+  importBambuddy: (input: { csv?: string; update?: boolean } = {}) => callAction<BambuddyImport>('import-bambuddy', input),
   brands: () => callAction<FilamentBrand[]>('get-filament-brands'),
   profiles: (options: { search?: string; material?: string } = {}) => callAction<FilamentProfile[]>('get-filament-profiles', options),
   saveProfile: (profile: FilamentProfileInput) => callAction<FilamentProfile>('save-filament-profile', profile),
