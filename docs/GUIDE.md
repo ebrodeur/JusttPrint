@@ -6,17 +6,17 @@ JusttPrint is a self-hosted web app for your 3D printing model collection. It ru
 
 ## Finding your way around
 
-The sidebar on the left is a dark rail with five entries. **Home** and **Filament** open their page; **Models**, **Printing** and **Settings** open a menu of the pages under them:
+The sidebar on the left is a dark rail with five entries. **Home** and **Filament** open their page; **Models**, **Printing** and **Settings** unfold the pages under them, like an accordion:
 
 | Entry | Opens |
 |-------|-------|
 | **Home** | Home |
-| **Models** | A menu: **All Models**, **Collections**, **Categories**, **Tags**, **Duplicates** |
+| **Models** | Unfolds **All Models**, **Collections**, **Categories**, **Tags**, **Duplicates** |
 | **Filament** | Your spools |
-| **Printing** | A menu: **Queue**, **Printers**, **Statistics** |
-| **Settings** | A menu: **All Settings**, **History** |
+| **Printing** | Unfolds **Queue**, **Printers**, **Statistics** |
+| **Settings** | Unfolds **All Settings**, **History** |
 
-On a page from a menu, its name shows under the entry (for example **Models / Tags**). **☰** at the top shrinks the sidebar to its icons and back; the browser remembers which you chose. With icons only, the icons do the same. **Organize**, **Scan Library** and **AI Tagging** are under **Tools** on the Models page.
+One entry is unfolded at a time: a click on another folds the first, and a second click folds it. The entry holding the page you are on unfolds by itself, with that page marked; folded, the entry shows the page's name under its own (for example **Models / Tags**). **☰** at the top shrinks the sidebar to its icons and back; the browser remembers which you chose. With icons only, a click on Models, Printing or Settings opens its pages in a menu beside the sidebar. **Organize**, **Scan Library** and **AI Tagging** are under **Tools** on the Models page.
 
 The top bar has the search box (**Ctrl/⌘ K** focuses it from anywhere) and the account menu, which shows who is logged in (**Change Password**, **Log Out**, and for admins **Users** and **JusttPrint Backend Access**). Each person sees only the pages their role can use (see [Users and roles](#users-and-roles)). Scan, thumbnail and other background progress shows at the bottom of the sidebar while it runs. **Library Storage** (how much space your models take, and how full their disk is) is at the top of **Settings**, and **Help** is the last Settings tab.
 

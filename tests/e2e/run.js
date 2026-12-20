@@ -60,13 +60,25 @@ function check(name, ok, detail = '') {
   }
 }
 
-// The sidebar (src/web/shell/Sidebar.tsx): five rows; Models, Printing and Settings have a fly-out menu.
+// The sidebar (src/web/shell/Sidebar.tsx): five rows; Models, Printing and Settings unfold their pages
+// under them (an accordion), or, shrunk to icons, open them in a fly-out menu.
 const navRow = (label) => `#jp-sidebar .jp-nav__row[title="${label}"]`;
 const flyItem = (label) => `#jp-nav-flyout .jp-nav-flyout__item:has(.jp-nav-flyout__label:text-is("${label}"))`;
-/** Opens a row's fly-out menu (a click on Models, Printing or Settings) and picks a page in it: Models › Tags. */
-async function navMenu(page, parent, child, { tap = false } = {}) {
+const navSection = (parent) => `#jp-sidebar .jp-nav__item:has(> .jp-nav__row[title="${parent}"])`;
+const subItem = (parent, label) => `${navSection(parent)} .jp-nav__subrow:has(.jp-nav__sublabel:text-is("${label}"))`;
+/** Unfolds a row (or opens its fly-out menu on the icon rail); already unfolded, it stays so. */
+async function openNavMenu(page, parent, { tap = false } = {}) {
+  const rail = await page.isVisible('#jp-sidebar.is-rail');
+  if (!rail && (await page.getAttribute(navRow(parent), 'aria-expanded')) === 'true') return rail;
   await (tap ? page.tap(navRow(parent)) : page.click(navRow(parent)));
-  await (tap ? page.tap(flyItem(child)) : page.click(flyItem(child)));
+  return rail;
+}
+/** Picks a page under a row: Models › Tags. */
+async function navMenu(page, parent, child, { tap = false } = {}) {
+  const rail = await openNavMenu(page, parent, { tap });
+  const item = rail ? flyItem(child) : subItem(parent, child);
+  await page.waitForSelector(`${item}:visible`, { timeout: 5000 }).catch(() => {});
+  await (tap ? page.tap(item) : page.click(item));
 }
 /** Opens a sidebar entry's page: Home and Filament directly, the others from their menu. */
 async function goTo(page, label) {
@@ -74,12 +86,14 @@ async function goTo(page, label) {
   if (fromMenu) await navMenu(page, label, fromMenu);
   else await page.click(navRow(label));
 }
-/** The pages in a row's fly-out menu (closed again after). */
+/** The pages under a row (its fly-out menu closed again after). */
 async function navMenuLabels(page, parent) {
-  await page.click(navRow(parent));
-  const labels = await page.$$eval('#jp-nav-flyout .jp-nav-flyout__label', (list) => list.map((el) => el.textContent));
-  await page.keyboard.press('Escape');
-  return labels;
+  if (await openNavMenu(page, parent)) {
+    const labels = await page.$$eval('#jp-nav-flyout .jp-nav-flyout__label', (list) => list.map((el) => el.textContent));
+    await page.keyboard.press('Escape');
+    return labels;
+  }
+  return page.$$eval(`${navSection(parent)} .jp-nav__sublabel`, (list) => list.map((el) => el.textContent));
 }
 /** Runs one of the Models page's Tools (Organize, Scan Library, AI Tagging); opens the Models page first. */
 async function modelTool(page, label) {
@@ -3661,32 +3675,49 @@ async function browserChecks(base, wsUrl, session) {
     await goTo(page, 'Settings');
     await page.waitForSelector('.jp-page h1:text-is("Settings")', { timeout: 5000 }).catch(() => {});
     check(
-      'the sidebar opens Settings and marks it as the current page',
+      'the sidebar opens Settings and marks All Settings under it as the current page',
       /#\/settings$/.test(page.url()) &&
         (await page.isVisible('.jp-page h1:text-is("Settings")')) &&
-        (await page.getAttribute('.jp-sidebar .jp-nav__row:has-text("Settings")', 'aria-current')) === 'page'
+        (await page.getAttribute(subItem('Settings', 'All Settings'), 'aria-current')) === 'page'
     );
-    // The rail (src/web/shell/Sidebar.tsx): › opens a fly-out menu, Escape closes it and gives the focus back.
+    // The accordion (src/web/shell/Sidebar.tsx): a click on Models unfolds its pages under it, a second folds them.
     const sidebarRows = await page.$$eval('#jp-sidebar .jp-nav__row', (list) => list.map((el) => el.getAttribute('title')));
     const beforeMenu = page.url();
+    const settingsUnfolded = (await page.getAttribute(navRow('Settings'), 'aria-expanded')) === 'true';
+    await page.click(navRow('Models'));
+    const modelsUnfolded = await page.waitForSelector(`${subItem('Models', 'Collections')}:visible`, { timeout: 5000 }).then(
+      () => true,
+      () => false
+    );
     const modelsMenu = await navMenuLabels(page, 'Models');
-    // A click on Models opens only its menu: the page stays.
+    // A click on Models opens only its pages, one row at a time: the page stays, Settings folds.
     const menuOnly = page.url() === beforeMenu;
-    const escapeBack = await page.evaluate(
-      () => !document.querySelector('#jp-nav-flyout') && !!document.activeElement?.matches('.jp-nav__row[title="Models"]')
+    const oneAtATime = (await page.getAttribute(navRow('Settings'), 'aria-expanded')) === 'false';
+    await page.click(navRow('Models'));
+    const folded = await page.waitForSelector(subItem('Models', 'Collections'), { state: 'hidden', timeout: 5000 }).then(
+      () => true,
+      () => false
     );
     await navMenu(page, 'Models', 'Collections');
     await page.waitForSelector('.jp-page h1:text-is("Collections")', { timeout: 10000 }).catch(() => {});
-    const hint = await page.textContent('#jp-sidebar .jp-nav__item.is-active .jp-nav__hint').catch(() => '');
+    const marked = (await page.getAttribute(subItem('Models', 'Collections'), 'aria-current')) === 'page';
+    // Folded, the row says which of its pages is open.
+    await page.click(navRow('Models'));
+    const hint = await page.textContent('#jp-sidebar .jp-nav__item.is-active .jp-nav__hint', { timeout: 5000 }).catch(() => '');
+    await page.click(navRow('Models'));
     check(
-      'the sidebar has five rows, a click on Models opens only its menu, and a page of it shows under Models',
+      'the sidebar has five rows, a click on Models unfolds only its pages, and a page of it is marked under Models',
       JSON.stringify(sidebarRows) === JSON.stringify(['Home', 'Models', 'Filament', 'Printing', 'Settings']) &&
         JSON.stringify(modelsMenu) === JSON.stringify(['All Models', 'Collections', 'Categories', 'Tags', 'Duplicates']) &&
-        escapeBack &&
+        settingsUnfolded &&
+        modelsUnfolded &&
+        oneAtATime &&
+        folded &&
         menuOnly &&
+        marked &&
         /#\/collections$/.test(page.url()) &&
         hint === 'Collections',
-      JSON.stringify({ sidebarRows, modelsMenu, escapeBack, menuOnly, url: page.url(), hint })
+      JSON.stringify({ sidebarRows, modelsMenu, settingsUnfolded, modelsUnfolded, oneAtATime, folded, menuOnly, marked, url: page.url(), hint })
     );
     // ☰ shrinks it to icons, kept after a reload; an icon then opens its page and its menu.
     await page.click('#jp-nav-toggle');

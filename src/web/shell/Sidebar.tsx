@@ -61,41 +61,72 @@ export function useNavCollapsed(): boolean {
 
 // ---- The rows ----------------------------------------------------------------------------------
 
-/** The item's page or one in its fly-out menu is open. */
+/** The item's page or one in its menu is open. */
 const isCurrent = (item: NavItem, page: PageId) => item.page === page || !!item.children?.some((child) => child.page === page);
+
+/** The entries of a row's menu: "All Models" (the parent's own page, when it is not one of them), then its pages. */
+function menuEntries(item: NavItem): NavItem[] {
+  const children = item.children ?? [];
+  return [
+    ...(item.page && !children.some((c) => c.page === item.page) ? [{ ...item, id: `${item.id}-all`, label: `All ${item.label}`, children: undefined }] : []),
+    ...children
+  ];
+}
+
+/** The row whose menu holds the open page (null on Home and Filament). */
+const sectionOf = (items: NavItem[], page: PageId) => items.find((item) => item.children?.length && isCurrent(item, page))?.id ?? null;
 
 function NavRow({
   item,
   page,
   flyOpen,
   badge,
-  onFly
+  queue,
+  accordion,
+  open,
+  onFly,
+  onToggle
 }: {
   item: NavItem;
   page: PageId;
   flyOpen: boolean;
   badge: number;
+  queue: number;
+  /** The sidebar shows names: a menu opens under its row instead of beside the sidebar. */
+  accordion: boolean;
+  /** Its menu is open under it (accordion only). */
+  open: boolean;
   onFly: (id: string | null, anchor?: HTMLElement) => void;
+  onToggle: (id: string) => void;
 }) {
   const row = useRef<HTMLLIElement>(null);
   const Icon = item.icon;
   const children = item.children ?? [];
   const menu = children.length > 0;
   const current = isCurrent(item, page);
-  // On a page of its menu, the row says which one (Models / Tags).
-  const child = children.find((c) => c.page === page && c.page !== item.page);
+  const unfolded = accordion && menu && open;
+  // Open under it, the page in its menu is the one marked; folded, the row is.
+  const marked = current && !unfolded;
+  // On a page of its menu, a folded row says which one (Models / Tags).
+  const child = unfolded ? undefined : children.find((c) => c.page === page && c.page !== item.page);
+  const subId = `jp-nav-sub-${item.id}`;
   return (
-    <li ref={row} className={cx('jp-nav__item', current && 'is-active', flyOpen && 'is-flying')}>
+    <li
+      ref={row}
+      className={cx('jp-nav__item', marked && 'is-active', current && unfolded && 'is-within', unfolded && 'is-open', !accordion && flyOpen && 'is-flying')}
+    >
       <button
         type="button"
-        className={cx('jp-nav__row', current && 'is-active')}
-        aria-current={item.page === page ? 'page' : current ? 'true' : undefined}
-        aria-haspopup={menu ? 'menu' : undefined}
-        aria-expanded={menu ? flyOpen : undefined}
+        className={cx('jp-nav__row', marked && 'is-active')}
+        aria-current={item.page === page && !unfolded ? 'page' : current ? 'true' : undefined}
+        aria-haspopup={menu && !accordion ? 'menu' : undefined}
+        aria-expanded={menu ? (accordion ? open : flyOpen) : undefined}
+        aria-controls={menu && accordion ? subId : undefined}
         title={item.label}
         onClick={() => {
           // An entry with a menu only opens its menu (a second click closes it); the others open their page.
-          if (menu) onFly(item.id, row.current ?? undefined);
+          if (menu && accordion) onToggle(item.id);
+          else if (menu) onFly(item.id, row.current ?? undefined);
           else {
             onFly(null);
             if (item.page) navigate(item.page);
@@ -114,6 +145,38 @@ function NavRow({
         )}
         {menu && <ChevronRight size={18} aria-hidden="true" className="jp-nav__has-menu" />}
       </button>
+      {menu && accordion && (
+        // Always there, so it can slide open; out of reach while folded.
+        <div className="jp-nav__sub" id={subId} inert={!open || undefined}>
+          <ul className="jp-nav__sublist" aria-label={`${item.label} pages`}>
+            {menuEntries(item).map((entry) => {
+              const EntryIcon = entry.icon;
+              const here = entry.page === page;
+              return (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    className={cx('jp-nav__subrow', here && 'is-active')}
+                    aria-current={here ? 'page' : undefined}
+                    title={entry.description ?? entry.label}
+                    onClick={() => {
+                      if (entry.page) navigate(entry.page);
+                    }}
+                  >
+                    <EntryIcon size={16} aria-hidden="true" />
+                    <span className="jp-nav__sublabel">{entry.label}</span>
+                    {entry.id === 'queue' && queue > 0 && (
+                      <span className="jp-nav__badge" aria-label={`${queue} in the queue`}>
+                        {queue}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </li>
   );
 }
@@ -136,12 +199,7 @@ function NavFlyout({
   const menu = useRef<HTMLDivElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
-  const children = item.children ?? [];
-  // "All Models": the parent's own page, when it is not one of the menu's.
-  const entries: NavItem[] = [
-    ...(item.page && !children.some((c) => c.page === item.page) ? [{ ...item, id: `${item.id}-all`, label: `All ${item.label}`, children: undefined }] : []),
-    ...children
-  ];
+  const entries = menuEntries(item);
   const [active, setActive] = useState(0);
 
   // Beside the sidebar, level with the row (in the phone drawer: under the row), kept inside the window.
@@ -251,10 +309,11 @@ function NavFlyout({
 
 /**
  * The sidebar: Home, Models, Filament, Printing and Settings on a dark rail. Home and Filament open
- * their page; Models, Printing and Settings open a fly-out menu of the pages under them (All
- * Models, Printers, All Settings among them). ☰ shrinks it to icons (remembered in this browser).
- * Tablets always show the icons; on phones it is a drawer with the names. What runs in the
- * background shows at the bottom.
+ * their page; Models, Printing and Settings unfold the pages under them like an accordion (All
+ * Models, Printers, All Settings among them), one at a time, and the one holding the open page
+ * unfolds by itself. ☰ shrinks it to icons (remembered in this browser), where a click opens the
+ * pages in a fly-out menu instead. Tablets always show the icons; on phones it is a drawer with
+ * the names. What runs in the background shows at the bottom.
  */
 export function Sidebar({ page, onClose }: { page: PageId; onClose: () => void }) {
   const queue = useQueueCount();
@@ -268,6 +327,11 @@ export function Sidebar({ page, onClose }: { page: PageId; onClose: () => void }
   const [jobs, setJobs] = useState<HTMLDivElement | null>(null);
   useAdopt('#sidebar-progress-slot', jobs);
   const items = navFor(user?.role);
+  const accordion = !rail;
+  // The unfolded row: the one holding the open page, set again whenever the page changes.
+  const [unfolded, setUnfolded] = useState(() => ({ page, id: sectionOf(items, page) }));
+  if (unfolded.page !== page) setUnfolded({ page, id: sectionOf(items, page) ?? unfolded.id });
+  const onToggle = (id: string) => setUnfolded((now) => ({ ...now, id: now.id === id ? null : id }));
 
   useEffect(() => {
     document.body.classList.toggle('jp-nav-collapsed', shrunk);
@@ -321,12 +385,23 @@ export function Sidebar({ page, onClose }: { page: PageId; onClose: () => void }
         </div>
         <ul className="jp-nav">
           {items.map((item) => (
-            <NavRow key={item.id} item={item} page={page} flyOpen={fly?.id === item.id} badge={item.id === 'printing' ? queue : 0} onFly={onFly} />
+            <NavRow
+              key={item.id}
+              item={item}
+              page={page}
+              flyOpen={fly?.id === item.id}
+              badge={item.id === 'printing' && !(accordion && unfolded.id === item.id) ? queue : 0}
+              queue={queue}
+              accordion={accordion}
+              open={unfolded.id === item.id}
+              onFly={onFly}
+              onToggle={onToggle}
+            />
           ))}
         </ul>
         <div className="jp-jobs" ref={setJobs} />
       </nav>
-      {flying && fly && <NavFlyout key={fly.id} item={flying} anchor={fly.anchor} page={page} queue={queue} onClose={closeFly} />}
+      {flying && fly && !accordion && <NavFlyout key={fly.id} item={flying} anchor={fly.anchor} page={page} queue={queue} onClose={closeFly} />}
     </>
   );
 }

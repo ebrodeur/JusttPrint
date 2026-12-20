@@ -119,7 +119,7 @@
   color: var(--jp-rail-text-2);
 }
 
-/* Navigation (spec §7): one row per entry; › opens its fly-out menu. */
+/* Navigation (spec §7): one row per entry; a row with pages under it unfolds them (an accordion). */
 .jp-nav {
   flex: 1;
   display: flex;
@@ -132,19 +132,13 @@
 }
 .jp-nav__item {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   border-radius: var(--jp-radius-lg);
-}
-.jp-nav__item:hover {
-  background: var(--jp-rail-2);
-}
-.jp-nav__item.is-active {
-  background: var(--jp-accent);
-  color: var(--jp-on-accent);
 }
 .jp-nav__row {
   position: relative;
-  flex: 1;
+  flex: none;
+  width: 100%;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -154,11 +148,19 @@
   border-radius: var(--jp-radius-lg);
   font: 500 var(--jp-text-ui) var(--jp-font);
   text-align: left;
+  /* No fade: a marked row shows its full color at once (and to the contrast checks). */
+  transition: none;
 }
 .jp-nav__row:hover {
-  background: transparent;
+  background: var(--jp-rail-2);
 }
-.jp-nav__item.is-active .jp-nav__row {
+.jp-nav__item.is-active > .jp-nav__row {
+  background: var(--jp-accent);
+  color: var(--jp-on-accent);
+  font-weight: 700;
+}
+/* Unfolded around the open page: the row stays plain, the page under it is marked. */
+.jp-nav__item.is-within > .jp-nav__row {
   font-weight: 700;
 }
 .jp-nav__row svg {
@@ -194,21 +196,109 @@
   font-weight: 700;
   box-sizing: border-box;
 }
-.jp-nav__item.is-active .jp-nav__badge {
+.jp-nav__item.is-active > .jp-nav__row .jp-nav__badge,
+.jp-nav__subrow.is-active .jp-nav__badge {
   background: var(--jp-on-accent);
   color: var(--jp-accent);
 }
-/* An entry with a menu: › at the end of the row (small, in a corner, with icons only). */
+/* An entry with pages under it: › at the end of the row, turned down while unfolded. */
 .jp-nav__has-menu {
   flex: none;
   margin-right: 2px;
   opacity: 0.8;
+  transition: transform 180ms ease;
 }
-.jp-nav__item.is-flying {
+.jp-nav__item.is-open > .jp-nav__row .jp-nav__has-menu {
+  transform: rotate(90deg);
+}
+.jp-nav__item.is-flying > .jp-nav__row {
   background: var(--jp-rail-2);
 }
-.jp-nav__item.is-active.is-flying {
+.jp-nav__item.is-active.is-flying > .jp-nav__row {
   background: var(--jp-accent-hover);
+}
+
+/* The pages under a row: slide open (grid rows 0fr → 1fr), on a guide line under its icon. */
+.jp-nav__sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 180ms ease;
+}
+.jp-nav__item.is-open > .jp-nav__sub {
+  grid-template-rows: 1fr;
+}
+.jp-nav__sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 0 0 25px;
+  padding: 0 0 0 var(--jp-space-2);
+  border-left: 1px solid var(--jp-rail-border);
+  list-style: none;
+  /* Folded: hidden once it has slid shut, so nothing clipped in it can be reached or read. */
+  visibility: hidden;
+  transition: visibility 0s 180ms;
+}
+.jp-nav__item.is-open > .jp-nav__sub > .jp-nav__sublist {
+  visibility: visible;
+  transition: none;
+}
+.jp-nav__sublist > li:first-child {
+  margin-top: var(--jp-space-1);
+}
+.jp-nav__sublist > li:last-child {
+  margin-bottom: var(--jp-space-2);
+}
+.jp-nav__subrow {
+  justify-content: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 var(--jp-space-3);
+  border: 0;
+  border-radius: var(--jp-radius-md);
+  background: transparent;
+  color: var(--jp-rail-text-2);
+  font: 500 var(--jp-text-ui) var(--jp-font);
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+  transition: none;
+}
+.jp-nav__subrow:hover {
+  background: var(--jp-rail-2);
+  color: var(--jp-rail-text);
+}
+.jp-nav__subrow:focus-visible {
+  outline: none;
+  box-shadow: var(--jp-focus-ring);
+}
+.jp-nav__subrow.is-active {
+  background: var(--jp-accent);
+  color: var(--jp-on-accent);
+  font-weight: 700;
+}
+.jp-nav__subrow svg {
+  flex: none;
+}
+.jp-nav__sublabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jp-nav__sub,
+  .jp-nav__sublist,
+  .jp-nav__has-menu {
+    transition: none;
+  }
 }
 
 /* Icons only (☰, and always on tablets): names hidden, an icon also opens its menu. */
