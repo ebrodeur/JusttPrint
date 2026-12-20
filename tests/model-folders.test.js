@@ -154,6 +154,13 @@ async function main() {
   assert.strictEqual(await mf.saveFromSite(robot, 'https://media.example.com/x/Front%20view.png', null, { fetchImpl, allowedHost: host }), 'Front view.png');
   assert.strictEqual(await mf.saveFromSite(robot, 'https://media.example.com/x/Front%20view.png', null, { fetchImpl, allowedHost: host }), null, 'not twice');
   assert.strictEqual(fetched, 1);
+  // The same picture at another address (added by hand before): kept once, no "Front view (2).png" (fork).
+  assert.strictEqual(
+    await mf.saveFromSite(robot, 'https://media.example.com/y/Front%20view.png', null, { fetchImpl, allowedHost: host }),
+    null,
+    'already there'
+  );
+  assert.ok(!fs.existsSync(path.join(robot, 'image', 'Front view (2).png')));
   assert.strictEqual(
     await mf.saveFromSite(robot, 'https://media.example.com/noext', 'Side', { fetchImpl, allowedHost: host }),
     'Side.png',

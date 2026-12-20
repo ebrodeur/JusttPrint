@@ -536,6 +536,20 @@ async function saveFromSite(dir, url, name = null, options = {}) {
   }
   const body = await readLimited(response, maxBytes);
   const target = path.join(folder, KINDS[fileKind].dir);
+  // The same file is there already (added by hand, or in the site's zip): kept, not saved twice as "Name (2)" (fork).
+  const already = path.join(target, fileName);
+  try {
+    if (fs.statSync(already).size === body.length && fs.readFileSync(already).equals(body)) {
+      db.prepare('INSERT OR REPLACE INTO model_folder_sources (folder, url, file_name) VALUES (?, ?, ?)').run(
+        folder,
+        url,
+        `${KINDS[fileKind].dir}/${fileName}`
+      );
+      return null;
+    }
+  } catch (_) {
+    // Not there: saved below.
+  }
   fs.mkdirSync(target, { recursive: true });
   const tempPath = path.join(target, `.justtprint-${crypto.randomBytes(6).toString('hex')}.part`);
   fs.writeFileSync(tempPath, body);
