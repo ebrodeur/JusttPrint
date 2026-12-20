@@ -1197,8 +1197,17 @@ export interface BambuddyImport extends SpoolmanImport {
 /** Bambuddy's address, whether an API key is saved (never the key), and the last import. */
 export interface BambuddyStatus {
   url: string;
+  /** Where browsers open Bambuddy, when not at `url` (fork: Send to Bambuddy). */
+  openUrl: string;
   keySet: boolean;
   lastImport: { at: string; imported: number; updated: number } | null;
+}
+
+/** What Send to Bambuddy did (fork; src/server/bambuddy.js): the files in its JusttPrint folder and where to open them. */
+export interface BambuddySent {
+  folderId: number;
+  files: { name: string; id: number; already: boolean }[];
+  url: string;
 }
 
 /** What the spool form sends: a Spool's columns, `remaining` for grams left, a brand by name. */
@@ -1443,9 +1452,10 @@ export const filament = {
   removeSpool: (id: number) => callAction<boolean>('delete-spool', id),
   importSpoolman: (data: unknown) => callAction<SpoolmanImport>('import-spoolman', data),
   bambuddy: () => callAction<BambuddyStatus>('get-bambuddy'),
-  saveBambuddy: (input: { url?: string; apiKey?: string | null }) => callAction<BambuddyStatus>('save-bambuddy', input),
+  saveBambuddy: (input: { url?: string; openUrl?: string; apiKey?: string | null }) => callAction<BambuddyStatus>('save-bambuddy', input),
   testBambuddy: () => callAction<{ ok: boolean; message: string }>('test-bambuddy'),
   importBambuddy: (input: { csv?: string; update?: boolean } = {}) => callAction<BambuddyImport>('import-bambuddy', input),
+  sendToBambuddy: (filePaths: string[]) => callAction<BambuddySent>('send-to-bambuddy', filePaths),
   brands: () => callAction<FilamentBrand[]>('get-filament-brands'),
   profiles: (options: { search?: string; material?: string } = {}) => callAction<FilamentProfile[]>('get-filament-profiles', options),
   saveProfile: (profile: FilamentProfileInput) => callAction<FilamentProfile>('save-filament-profile', profile),

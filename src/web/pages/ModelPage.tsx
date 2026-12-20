@@ -18,6 +18,7 @@ import { effectiveStatus, formatDuration, formatPrintDate, OUTCOME_LABELS, STATU
 import { isPreviewablePath } from '../preview/studio';
 import { useCan } from '../session';
 import { useSlicers } from '../slicer';
+import { SendToBambuddyButton, useBambuddyReady } from '../bambuddy/SendToBambuddy';
 import { navigate } from '../shell/routes';
 import { CategoryPlace } from './CategoriesPage';
 import { KitChecklist } from '../kits/KitChecklist';
@@ -367,6 +368,7 @@ export function ModelView({
   const [files, setFiles] = useState<FolderFile[]>([]);
   const [events, setEvents] = useState<PrintEvent[]>([]);
   const slicers = useSlicers();
+  const bambuddy = useBambuddyReady(canEdit);
   /** The model's site's details (its description, videos and PDF), when it came from one. */
   const [site, setSite] = useState<MakerWorldDetails | null>(null);
   /** The same with its downloads and which of its files are in the library (the Files list). */
@@ -592,6 +594,9 @@ export function ModelView({
           <div className="jp-model-page__slicer">
             <SlicerButton filePath={model.filePath} slicers={slicers} />
           </div>
+        )}
+        {bambuddy && !isArchive(extensionOf(model.filePath)) && (
+          <SendToBambuddyButton filePaths={[model.filePath]} id={compact ? 'jp-details-send-bambuddy' : undefined} />
         )}
         {canEdit && (
           <Button icon={Pencil} id={compact ? 'jp-details-edit' : 'jp-model-page-edit'} onClick={() => window.openEditModel?.(model.filePath)}>
@@ -826,6 +831,7 @@ export function ModelView({
       </div>
       <div className="jp-model-page__toolbar" id="jp-model-page-actions">
         {!isArchive(extensionOf(model.filePath)) && <SlicerButton filePath={model.filePath} slicers={slicers} />}
+        {bambuddy && !isArchive(extensionOf(model.filePath)) && <SendToBambuddyButton filePaths={[model.filePath]} id="jp-model-page-send-bambuddy" />}
         {canEdit && (
           <Button icon={ClipboardPen} id="jp-model-page-log-print" onClick={() => void window.PrintHistory?.openLogDialog({ filePaths: [model.filePath] })}>
             Log Print

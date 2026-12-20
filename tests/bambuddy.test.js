@@ -188,7 +188,7 @@ test('the connection: the key stays on the server, the import asks Bambuddy with
   assert.throws(() => bambuddy.save({ url: 'ftp://x' }), /starts with http/);
   assert.throws(() => bambuddy.save({ apiKey: 'short' }), /does not look like/);
   const saved = bambuddy.save({ url: 'tron:8000/', apiKey: 'bb_0123456789abcdefghij' });
-  assert.deepStrictEqual(saved, { url: 'http://tron:8000', keySet: true, lastImport: null });
+  assert.deepStrictEqual(saved, { url: 'http://tron:8000', openUrl: '', keySet: true, lastImport: null });
   assert.ok(!JSON.stringify(bambuddy.status()).includes('bb_0123'), 'status never carries the key');
   const asked = [];
   const fetchImpl = async (url, options) => {
@@ -210,4 +210,61 @@ test('the connection: the key stays on the server, the import asks Bambuddy with
   const refused = await bambuddy.test({ fetchImpl: async () => ({ ok: false, status: 401, text: async () => '' }) });
   assert.strictEqual(refused.ok, false);
   assert.match(refused.message, /refused the API key/);
+});
+
+test('a refused connection says to use Bambuddy’s own address', async () => {
+  const bambuddy = require('../src/server/bambuddy');
+  const refused = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+  const tested = await bambuddy.test({
+    fetchImpl: async () => {
+      throw refused;
+    }
+  });
+  assert.strictEqual(tested.ok, false);
+  assert.match(tested.message, /Nothing answers at http:\/\/tron:8000: use the address Bambuddy itself runs at/);
+});
+
+test('Send to Bambuddy: into its JusttPrint folder (made once), a file already there is not sent again', async () => {
+  const bambuddy = require('../src/server/bambuddy');
+  bambuddy.save({ openUrl: 'http://tron.example.ts.net:8000' });
+  const calls = [];
+  let folders = [{ id: 4, name: 'Other', parent_id: null, is_external: false }];
+  const uploaded = [{ id: 70, filename: 'clip.stl', file_size: 5 }];
+  const fetchImpl = async (url, options = {}) => {
+    const method = options.method || 'GET';
+    calls.push(`${method} ${url.replace('http://tron:8000', '')}`);
+    const json = (body) => ({ ok: true, status: 200, text: async () => JSON.stringify(body) });
+    if (url.endsWith('/library/folders') && method === 'GET') return json(folders);
+    if (url.endsWith('/library/folders') && method === 'POST') {
+      assert.deepStrictEqual(JSON.parse(options.body), { name: 'JusttPrint' });
+      assert.strictEqual(options.headers['content-type'], 'application/json');
+      folders = [...folders, { id: 9, name: 'JusttPrint', parent_id: null, is_external: false }];
+      return json({ id: 9 });
+    }
+    if (url.includes('/library/files?folder_id=9&include_root=false')) return json(uploaded);
+    if (url.includes('/library/files?folder_id=9&generate_stl_thumbnails=true') && method === 'POST') {
+      const file = options.body.get('file');
+      assert.strictEqual(file.name, 'bracket.3mf');
+      assert.strictEqual(await file.text(), 'three');
+      return json({ id: 71, filename: file.name });
+    }
+    return { ok: false, status: 500, text: async () => '{"detail":"unexpected"}' };
+  };
+  const read = async (filePath) => ({ name: filePath.split('/').pop(), blob: new Blob([filePath.endsWith('.stl') ? 'stl!!' : 'three']) });
+  const one = await bambuddy.sendModels(['/lib/Clip/bracket.3mf'], { fetchImpl, read });
+  assert.deepStrictEqual(one.files, [{ name: 'bracket.3mf', id: 71, already: false }]);
+  assert.strictEqual(one.url, 'http://tron.example.ts.net:8000/files?highlight=71');
+  const two = await bambuddy.sendModels(['/lib/Clip/clip.stl', '/lib/Clip/bracket.3mf'], { fetchImpl, read });
+  assert.deepStrictEqual(
+    two.files.map((f) => [f.name, f.already]),
+    [
+      ['clip.stl', true],
+      ['bracket.3mf', false]
+    ]
+  );
+  assert.strictEqual(two.url, 'http://tron.example.ts.net:8000/files?folder=9');
+  assert.strictEqual(calls.filter((c) => c === 'POST /api/v1/library/folders').length, 1, 'the folder is made once');
+  const forbidden = bambuddy.sendModels(['/lib/a.stl'], { fetchImpl: async () => ({ ok: false, status: 403, text: async () => '' }), read });
+  await assert.rejects(forbidden, /give it the Manage Library permission/);
+  await assert.rejects(bambuddy.sendModels([], { fetchImpl, read }), /No model files/);
 });

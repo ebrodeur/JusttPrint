@@ -3,6 +3,7 @@ import { filament, type BambuddyImport, type BambuddyStatus } from '../api';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Overlay';
 import { useCan } from '../session';
+import { bambuddyChanged } from '../bambuddy/SendToBambuddy';
 import { errorText, Field, FormModal, useSave } from './SpoolDialogs';
 
 /*
@@ -25,6 +26,7 @@ export function BambuddyDialog({ onClose }: { onClose: () => void }) {
   const isAdmin = useCan('admin');
   const [status, setStatus] = useState<BambuddyStatus | null>(null);
   const [url, setUrl] = useState('');
+  const [openUrl, setOpenUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [update, setUpdate] = useState(true);
   const [file, setFile] = useState<File | null>(null);
@@ -38,22 +40,26 @@ export function BambuddyDialog({ onClose }: { onClose: () => void }) {
       (found) => {
         setStatus(found);
         setUrl(found.url);
+        setOpenUrl(found.openUrl);
       },
-      () => setStatus({ url: '', keySet: false, lastImport: null })
+      () => setStatus({ url: '', openUrl: '', keySet: false, lastImport: null })
     );
   }, []);
 
   /** Admins: keep a changed address or a new key before testing or importing. */
   const saveConnection = async () => {
     if (!isAdmin || !status) return status;
-    const input: { url?: string; apiKey?: string } = {};
+    const input: { url?: string; openUrl?: string; apiKey?: string } = {};
     if (url.trim() !== status.url) input.url = url;
+    if (openUrl.trim() !== status.openUrl) input.openUrl = openUrl;
     if (apiKey.trim()) input.apiKey = apiKey;
     if (!Object.keys(input).length) return status;
     const saved = await filament.saveBambuddy(input);
     setStatus(saved);
     setUrl(saved.url);
+    setOpenUrl(saved.openUrl);
     setApiKey('');
+    bambuddyChanged();
     return saved;
   };
 
@@ -123,7 +129,11 @@ export function BambuddyDialog({ onClose }: { onClose: () => void }) {
         </p>
         {isAdmin ? (
           <>
-            <Field label="Bambuddy’s address" htmlFor="jp-bambuddy-url" hint="As you open it in your browser, for example http://192.168.1.10:8000">
+            <Field
+              label="Bambuddy’s address"
+              htmlFor="jp-bambuddy-url"
+              hint="Where JusttPrint reaches it: the computer Bambuddy runs on and its port, for example http://192.168.1.10:8000"
+            >
               <input
                 id="jp-bambuddy-url"
                 className="jp-input"
@@ -136,7 +146,7 @@ export function BambuddyDialog({ onClose }: { onClose: () => void }) {
             <Field
               label="API key"
               htmlFor="jp-bambuddy-key"
-              hint="In Bambuddy, Settings → API Keys: make a key with only Read Status ticked; it can read the inventory and change nothing."
+              hint="In Bambuddy, Settings → API Keys. Read Status imports the spools; add Manage Library to also send models to Bambuddy (Send to Bambuddy on a model)."
             >
               <input
                 id="jp-bambuddy-key"
@@ -146,6 +156,20 @@ export function BambuddyDialog({ onClose }: { onClose: () => void }) {
                 value={apiKey}
                 placeholder={status?.keySet ? 'Saved (type a new one to replace it)' : 'Paste the key'}
                 onChange={(event) => setApiKey(event.target.value)}
+              />
+            </Field>
+            <Field
+              label="Address in the browser (optional)"
+              htmlFor="jp-bambuddy-open-url"
+              hint="Where Send to Bambuddy opens it, when your browser reaches Bambuddy at another address (a Tailscale name, for example)"
+            >
+              <input
+                id="jp-bambuddy-open-url"
+                className="jp-input"
+                type="url"
+                value={openUrl}
+                placeholder={url.trim() || 'Same as the address'}
+                onChange={(event) => setOpenUrl(event.target.value)}
               />
             </Field>
             <div className="jp-bambuddy__test">

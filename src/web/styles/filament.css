@@ -1808,3 +1808,8 @@
   gap: var(--jp-space-2);
   margin-top: calc(-1 * var(--jp-space-2));
 }
+
+/* Send to Bambuddy's Open in Bambuddy: a link that looks like a button (fork). */
+#jp-bambuddy-open {
+  text-decoration: none;
+}

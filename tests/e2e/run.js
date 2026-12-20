@@ -1106,6 +1106,8 @@ async function browserChecks(base, wsUrl, session) {
     // The two ball models of the duplicates checks are deleted on purpose: a grid redraw just after
     // can still ask for one (and get 404), which is not a failure.
     const deletedOnPurpose = (text) => /(\/|%2F)Balls(\/|%2F)/.test(text || '');
+    // Send to Bambuddy is sent where nothing answers on purpose (fork): its 500 is the check.
+    const bambuddyOnPurpose = (text) => /\/api\/actions\/send-to-bambuddy/.test(text || '');
     // When they were deleted: the render's own messages (without the path) are expected for a while.
     let ballsDeletedAt = 0;
     const justAfterDeletion = (text) =>
@@ -1115,12 +1117,14 @@ async function browserChecks(base, wsUrl, session) {
       // No helper is installed here, so Chrome cannot open the Send to Slicer link. Expected.
       if (/Failed to launch 'justtprint:\/\/.*does not have a registered handler/.test(message.text())) return;
       const where = message.location();
+      if (bambuddyOnPurpose(where.url)) return;
       if (deletedOnPurpose(where.url) || deletedOnPurpose(message.text()) || justAfterDeletion(`${message.text()} ${where.url || ''}`)) return;
       errors.push(`${message.text()} (${where.url ? where.url.replace(base, '') : '?'}:${where.lineNumber}; after "${lastCheck}")`);
     });
     page.on('response', (response) => {
       if (response.status() < 400) return;
       if (deletedOnPurpose(response.url()) || deletedOnPurpose(response.request().postData())) return;
+      if (bambuddyOnPurpose(response.url())) return;
       badResponses.push(`${response.status()} ${response.url()}`);
     });
     // The library's Filter popover (src/web/pages/LibraryPage.tsx) holds the old sidebar's filters.
@@ -4380,6 +4384,37 @@ async function browserChecks(base, wsUrl, session) {
       })
     );
     if (bambuddySpool) await invoke(base, session, 'delete-spool', [bambuddySpool.id]);
+    // Send to Bambuddy (fork; src/web/bambuddy/SendToBambuddy.tsx): set up, a model page offers it; nothing answers at port 9.
+    const closedPort = await new Promise((resolve) => {
+      const probe = net.createServer().listen(0, '127.0.0.1', () => {
+        const { port } = probe.address();
+        probe.close(() => resolve(port));
+      });
+    });
+    await invoke(base, session, 'save-bambuddy', [{ url: `http://127.0.0.1:${closedPort}` }]);
+    const bambuddyModel = ((await invoke(base, session, 'get-all-models')).result || []).find(
+      (m) => !m.filePath.includes('::') && /\.(stl|3mf)$/i.test(m.filePath)
+    )?.filePath;
+    const sendRefused = (await invoke(base, session, 'send-to-bambuddy', [[bambuddyModel]])).error || '';
+    const sendOutside = (await invoke(base, session, 'send-to-bambuddy', [['/etc/passwd']])).error || '';
+    await page.evaluate((file) => {
+      window.location.hash = `#/model/${encodeURIComponent(file)}`;
+    }, bambuddyModel);
+    const sendShown = await page
+      .waitForSelector('#jp-model-page-send-bambuddy', { timeout: 10000 })
+      .then(async () => {
+        await page.click('#jp-model-page-send-bambuddy');
+        return (await page.waitForSelector('#jp-bambuddy-send-error', { timeout: 10000 })).textContent();
+      })
+      .catch((error) => `missing: ${error.message}`);
+    await page.click('#jp-bambuddy-send button:has-text("Close")').catch(() => {});
+    check(
+      'Send to Bambuddy: a model page offers it once Bambuddy is set up, and says when nothing answers; library files only',
+      sendRefused.startsWith(`Nothing answers at http://127.0.0.1:${closedPort}`) &&
+        /outside the library/.test(sendOutside) &&
+        /Nothing answers/.test(sendShown || ''),
+      JSON.stringify({ bambuddyModel, sendRefused, sendOutside, sendShown })
+    );
     await invoke(base, session, 'save-bambuddy', [{ url: '', apiKey: '' }]);
 
     // Phase 4: a sliced two-plate 3MF's filament, the check, the card, the filter, and Log Print taking grams off spools.

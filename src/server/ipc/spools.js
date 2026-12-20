@@ -50,3 +50,13 @@ ipcMain.handle('get-bambuddy', () => require('../bambuddy').status());
 ipcMain.handle('save-bambuddy', (event, input) => require('../bambuddy').save(input || {}));
 ipcMain.handle('test-bambuddy', () => require('../bambuddy').test());
 ipcMain.handle('import-bambuddy', async (event, input) => changed(await require('../bambuddy').importSpools(input || {}, { userId: userId(event) }), event));
+// Send to Bambuddy (fork): library files into its File Manager, to slice and print there.
+ipcMain.handle('send-to-bambuddy', (event, filePaths) => {
+  const { parseZipPath } = require('../../core/library-paths');
+  const { libraryPathAllowed } = require('../path-context');
+  for (const filePath of Array.isArray(filePaths) ? filePaths : []) {
+    const info = parseZipPath(String(filePath));
+    if (!libraryPathAllowed(info.isZipEntry ? info.zipPath : String(filePath))) throw new Error(`Path is outside the library folders: ${filePath}`);
+  }
+  return require('../bambuddy').sendModels(filePaths);
+});
