@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { categories as categoryApi, library, type Category } from '../api';
 import { CategoryTabs, type CategoryItem } from '../components/Browse';
-import { IsoThumb } from '../components/Filament';
 import { categoryOf, type FilterState } from '../filters/query';
 import { applyFilterChange } from '../filters/search';
 import { filterActions } from '../filters/store';
@@ -56,7 +55,10 @@ export function CategoryRow({ state }: { state: FilterState }) {
   );
 }
 
-/** Printable right now (turns on Fits my filament) and New this week (shows them); each only when there are some. */
+/**
+ * Printable right now (turns on Fits my filament) and New this week (shows them), each only when
+ * there are some: one slim row of buttons above the grid.
+ */
 export function Banners({ state }: { state: FilterState }) {
   const counts = useLibraryData(library.counts);
   const ready = counts?.readyToPrint || 0;
@@ -71,18 +73,14 @@ export function Banners({ state }: { state: FilterState }) {
           className="jp-banner jp-banner--ink"
           id="jp-banner-ready"
           aria-pressed={state.fitsMyFilament}
+          title={state.fitsMyFilament ? 'Showing them. Click again for every model.' : 'Show only those'}
           onClick={() => applyFilterChange(() => filterActions.setFitsMyFilament(!state.fitsMyFilament))}
         >
+          <span className="jp-pill jp-banner__pill">Printable right now</span>
           <span className="jp-banner__text">
-            <span className="jp-pill jp-banner__pill">Printable right now</span>
-            <span className="jp-banner__title">
-              {ready.toLocaleString()} {ready === 1 ? 'model matches' : 'models match'} the spools you have
-            </span>
-            <span className="jp-banner__meta">{state.fitsMyFilament ? 'Showing them. Click again for every model.' : 'Show only those'}</span>
+            <strong>{ready.toLocaleString()}</strong> {ready === 1 ? 'model matches' : 'models match'} the spools you have
           </span>
-          <span className="jp-banner__art" aria-hidden="true">
-            <IsoThumb color="#2f6fdf" second="#e8732c" size={130} ground={false} />
-          </span>
+          <span className="jp-banner__meta">{state.fitsMyFilament ? 'Show all' : 'Show'}</span>
         </button>
       )}
       {added > 0 && (
@@ -90,11 +88,13 @@ export function Banners({ state }: { state: FilterState }) {
           type="button"
           className="jp-banner jp-banner--accent"
           id="jp-banner-new"
+          title="Show the models added in the last 7 days"
           onClick={() => applyFilterChange(() => filterActions.showAddedSince(weekAgo()))}
         >
           <span className="jp-pill jp-banner__pill jp-banner__pill--ink">New this week</span>
-          <span className="jp-banner__figure">{added.toLocaleString()}</span>
-          <span className="jp-banner__meta">{added === 1 ? 'model' : 'models'} added in the last 7 days</span>
+          <span className="jp-banner__text">
+            <strong>{added.toLocaleString()}</strong> {added === 1 ? 'model' : 'models'} added in the last 7 days
+          </span>
         </button>
       )}
     </section>

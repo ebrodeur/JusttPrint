@@ -1621,25 +1621,27 @@ body.jp-shell-on .file-grid .file-item-list .thumbnail-container {
 .jp-library-browse__categories .jp-categories {
   gap: var(--jp-space-3);
 }
+/* Highlights: one slim row of pill buttons (Printable right now, New this week). */
 .jp-library-browse__banners {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--jp-space-4);
-  margin: var(--jp-space-3) 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-2);
+  margin: var(--jp-space-2) 0;
 }
 .jp-banner {
   box-sizing: border-box;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   margin: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--jp-space-5);
-  min-height: 132px;
-  padding: 20px 24px;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 16px 6px 6px;
   overflow: hidden;
   border: 0;
-  border-radius: 26px;
-  font-family: var(--jp-font);
+  border-radius: var(--jp-radius-pill);
+  font: 500 var(--jp-text-ui) var(--jp-font);
   text-align: left;
   cursor: pointer;
 }
@@ -1655,10 +1657,6 @@ body.jp-shell-on .file-grid .file-item-list .thumbnail-container {
   box-shadow: 0 0 0 3px var(--jp-accent);
 }
 .jp-banner--accent {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 6px;
   background: var(--jp-accent);
   color: var(--jp-on-accent);
 }
@@ -1669,15 +1667,8 @@ body.jp-shell-on .file-grid .file-item-list .thumbnail-container {
   outline: none;
   box-shadow: var(--jp-focus-ring);
 }
-.jp-banner__text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 .jp-banner__pill {
-  align-self: flex-start;
+  flex: none;
   background: var(--jp-accent);
   color: var(--jp-on-accent);
 }
@@ -1685,26 +1676,21 @@ body.jp-shell-on .file-grid .file-item-list .thumbnail-container {
   background: var(--jp-ink-tile);
   color: var(--jp-on-ink);
 }
-.jp-banner__title {
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1.15;
+.jp-banner__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.jp-banner__figure {
-  font-size: 40px;
+.jp-banner__text strong {
   font-weight: 800;
-  line-height: 1;
 }
 .jp-banner__meta {
-  font-size: var(--jp-text-ui);
-  font-weight: 600;
-}
-.jp-banner--ink .jp-banner__meta {
-  color: var(--jp-on-ink-2);
-  font-weight: 500;
-}
-.jp-banner__art {
   flex: none;
+  color: var(--jp-on-ink-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The state tabs as text tabs with a coral underline (SortTabs look). */
@@ -1772,15 +1758,6 @@ body.jp-shell-on .file-grid .file-item-list .thumbnail-container {
   top: 34px;
   display: flex;
   gap: 4px;
-}
-
-@media (max-width: 1023px) {
-  .jp-library-browse__banners {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .jp-banner__art {
-    display: none;
-  }
 }
 
 /* Settings → Appearance → Mouse Clicks (library/MouseClicksDialog.tsx). */
