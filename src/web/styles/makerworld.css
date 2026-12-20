@@ -631,3 +631,21 @@
 .jp-lego__format {
   margin-top: var(--jp-space-3);
 }
+.jp-lego__tabs {
+  margin: 0 0 var(--jp-space-3);
+}
+.jp-lego__tabs.is-busy {
+  pointer-events: none;
+  opacity: 0.6;
+}
+.jp-lego__file {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--jp-space-3);
+  margin: var(--jp-space-2) 0 var(--jp-space-3);
+}
+.jp-lego__file .jp-btn {
+  width: auto;
+  margin: 0;
+}

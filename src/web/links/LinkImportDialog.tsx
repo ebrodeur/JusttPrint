@@ -14,6 +14,7 @@ import { formatBytes } from '../shell/Storage';
 import { navigate } from '../shell/routes';
 import { mediaLine, notAddedLine } from '../media/media';
 import { useCan } from '../session';
+import { FORMAT_LABELS, legoChoice, type LegoSet } from './brickforge';
 
 declare global {
   interface Window {
@@ -46,6 +47,8 @@ interface ListLink {
 
 interface CheckResult {
   links: CheckedLink[];
+  /** LEGO sets in the text ("10281-1"): downloaded from BrickForge (Add LEGO Set). */
+  sets?: string[];
   lists?: ListLink[];
   unsupported: string[];
   skipped: number;
@@ -118,6 +121,8 @@ interface Row {
   chosenFiles?: string[];
   /** Why the files are not listed (Thingiverse without an API token). */
   filesNote?: string;
+  /** A LEGO set (site 'lego'): its number, downloaded from BrickForge. */
+  set?: string;
 }
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -140,6 +145,11 @@ function rowFor(link: CheckedLink): Row {
         online: link.existing.filePath.startsWith('url::')
       }
     : { ...base, name: link.name || link.url, status: 'new', message: '' };
+}
+
+/** A LEGO set's row: looked up afterwards (its name, and whether it is in the library). */
+function setRow(set: string): Row {
+  return { url: `lego:${set}`, importUrl: '', site: 'lego', siteLabel: 'LEGO set', name: `LEGO set ${set}`, status: 'new', message: '', set };
 }
 
 /** Rows Add works on: new ones, failed ones, and online models whose files can be downloaded. */
@@ -229,6 +239,16 @@ export function LinkImportDialog() {
     });
   }, [open]);
 
+  // What BrickForge is doing with the LEGO set being added.
+  useEffect(() => {
+    if (!open) return undefined;
+    return onServerEvent('brickforge-progress', (data: { set?: string; text: string; received: number | null; total: number | null }) => {
+      const url = current.current;
+      if (url && data.set && url === `lego:${data.set}`)
+        patch(url, { message: data.received ? `${data.text}: ${formatBytes(data.received)}${data.total ? ` of ${formatBytes(data.total)}` : ''}` : data.text });
+    });
+  }, [open]);
+
   // Check the links shortly after typing or pasting stops. Only a change to the text checks them
   // again: finishing Add must not, or the results of each link would be replaced at once.
   useEffect(() => {
@@ -245,7 +265,7 @@ export function LinkImportDialog() {
       try {
         const result = await callAction<CheckResult>('check-model-links', text);
         if (id !== checkId.current) return;
-        const next = result.links.map(rowFor);
+        const next = [...result.links.map(rowFor), ...(result.sets || []).map(setRow)];
         setRows(next);
         void lookUpFiles(next, id);
         setUnsupported(result.unsupported);
@@ -268,7 +288,21 @@ export function LinkImportDialog() {
     for (const row of list.filter((r) => r.status === 'new' || r.online)) {
       if (id !== checkId.current) return;
       try {
-        if (row.site === 'makerworld') {
+        if (row.site === 'lego' && row.set) {
+          const found = await callAction<LegoSet | { error: string }>('brickforge-look-up', row.set);
+          if (id !== checkId.current) continue;
+          if ('error' in found) patch(row.url, { status: 'missing', message: found.error });
+          else {
+            const { source } = legoChoice();
+            const inLibrary = found.existing[source].length > 0;
+            patch(row.url, {
+              name: `${found.set}${found.name ? ` ${found.name}` : ''}`,
+              ...(inLibrary
+                ? { status: 'exists' as Status, message: 'Already in your library from this BrickForge source (Add LEGO Set can download it again)' }
+                : {})
+            });
+          }
+        } else if (row.site === 'makerworld') {
           const found = await getSiteDetails(row.importUrl);
           const profiles = found?.details?.profiles || [];
           if (id === checkId.current) patch(row.url, { profiles, chosen: profiles.map((p) => p.id) });
@@ -310,6 +344,13 @@ export function LinkImportDialog() {
     if (!queue.length) return;
     // Files are downloaded into the library folder; MakerWorld needs its sign-in first.
     const downloading = download;
+    // LEGO sets are always downloaded (they have no online model): they need the Upload folder too.
+    if (!downloading && !folder && queue.some((row) => row.site === 'lego')) {
+      setOpen(false);
+      navigate('settings', 'organize');
+      await showMessage('Add Links', 'Choose the Upload folder first (it is where every download goes), then add the links again.');
+      return;
+    }
     let makerWorldDownloads = downloading && queue.some((row) => row.site === 'makerworld');
     let note = '';
     if (downloading) {
@@ -341,8 +382,28 @@ export function LinkImportDialog() {
       if (stop.current) break;
       current.current = row.url;
       const downloadThis = downloading && (row.site !== 'makerworld' || makerWorldDownloads);
-      patch(row.url, { status: 'adding', message: downloadThis ? 'Downloading…' : '' });
+      patch(row.url, { status: 'adding', message: downloadThis || row.site === 'lego' ? 'Downloading…' : '' });
       let changes: Partial<Row>;
+      if (row.site === 'lego' && row.set) {
+        try {
+          const choice = legoChoice();
+          const result = await callAction<{ stopped?: boolean; folder: string; inLibrary: number; name: string | null; warning: string | null }>(
+            'brickforge-import',
+            { set: row.set, source: choice.source, format: choice.format }
+          );
+          changes = result.stopped
+            ? { status: 'new', message: 'Stopped' }
+            : {
+                status: 'added',
+                message: `Downloaded from ${choice.source === 'parts' ? 'the BrickForge Parts Library' : 'BrickForge'} into ${result.folder}${result.warning ? `. ${result.warning}` : ''}`
+              };
+        } catch (error) {
+          changes = { status: 'error', message: errorText(error) };
+        }
+        done.set(row.url, changes);
+        patch(row.url, changes);
+        continue;
+      }
       try {
         // What was ticked: none ticked adds the online model only.
         const options = !downloadThis
@@ -406,6 +467,8 @@ export function LinkImportDialog() {
   function close() {
     if (busy) {
       stop.current = true;
+      const url = current.current;
+      if (url && url.startsWith('lego:')) void callAction('brickforge-stop', { set: url.slice(5), source: legoChoice().source });
       return;
     }
     setOpen(false);
@@ -445,7 +508,7 @@ export function LinkImportDialog() {
       }
     >
       <label className="jp-label" htmlFor="jp-links-text">
-        Links from Printables, Thingiverse or MakerWorld, one per line
+        Links from Printables, Thingiverse or MakerWorld, or LEGO sets, one per line
       </label>
       <textarea
         id="jp-links-text"
@@ -455,7 +518,9 @@ export function LinkImportDialog() {
         value={text}
         disabled={busy}
         spellCheck={false}
-        placeholder={'https://www.printables.com/model/3161-3d-benchy\nhttps://www.thingiverse.com/thing:763622\nhttps://makerworld.com/en/models/1000000'}
+        placeholder={
+          'https://www.printables.com/model/3161-3d-benchy\nhttps://www.thingiverse.com/thing:763622\nhttps://makerworld.com/en/models/1000000\n10281 (a LEGO set number, or its Rebrickable page)'
+        }
         onChange={(event) => {
           setText(event.target.value);
           setSummary('');
@@ -479,7 +544,10 @@ export function LinkImportDialog() {
                 store(DOWNLOAD_KEY, event.target.checked ? '1' : '0');
               }}
             />
-            <span>Download the files into the Upload folder, a folder per model: MakerWorld print profiles (3MF), Printables and Thingiverse files</span>
+            <span>
+              Download the files into the Upload folder, a folder per model: MakerWorld print profiles (3MF), Printables and Thingiverse files (LEGO sets are
+              always downloaded)
+            </span>
           </label>
           {download && (
             <div className="jp-upload__folder">
@@ -526,6 +594,22 @@ export function LinkImportDialog() {
                 <span className="jp-upload__message">
                   {row.status === 'error' ? 'Failed: ' : row.status === 'missing' ? 'Skipped: ' : ''}
                   {row.message}
+                </span>
+              )}
+              {row.site === 'lego' && isPending(row, download) && !row.message && (
+                <span className="jp-upload__message">
+                  Downloads from {legoChoice().source === 'parts' ? 'the BrickForge Parts Library' : 'BrickForge'} as {FORMAT_LABELS[legoChoice().format]}.{' '}
+                  <button
+                    type="button"
+                    className="jp-link-button"
+                    disabled={busy}
+                    onClick={() => {
+                      close();
+                      window.openBrickForge?.(row.set);
+                    }}
+                  >
+                    Change in Add LEGO Set
+                  </button>
                 </span>
               )}
               {download && row.online && row.status === 'exists' && (

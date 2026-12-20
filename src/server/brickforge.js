@@ -45,20 +45,21 @@ function siteError(message, extra = {}) {
  * A BrickForge answer as JSON: { status, ok, data, headers }.
  * @param {typeof httpsFetch} fetchImpl
  * @param {string} apiPath
- * @param {{ method?: string, body?: object | null, token?: string | null, signal?: AbortSignal | null, headers?: Record<string, string> }} [options]
+ * @param {{ method?: string, body?: object | null, raw?: { body: Buffer, type: string } | null, token?: string | null, signal?: AbortSignal | null, headers?: Record<string, string> }} [options]
+ *   `raw`: a body sent as it is (a file upload), with its content type.
  * @returns {Promise<{ status: number, ok: boolean, data: any, headers: Headers }>}
  */
-async function call(fetchImpl, apiPath, { method = 'GET', body = null, token = null, signal = null, headers = {} } = {}) {
+async function call(fetchImpl, apiPath, { method = 'GET', body = null, raw = null, token = null, signal = null, headers = {} } = {}) {
   const response = await fetchImpl(`${core.HOST}${apiPath}`, {
     method,
     headers: {
       'user-agent': USER_AGENT,
       accept: 'application/json',
-      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(raw ? { 'content-type': raw.type, 'content-length': String(raw.body.length) } : body ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...headers
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: raw ? raw.body : body ? JSON.stringify(body) : undefined,
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) : AbortSignal.timeout(TIMEOUT_MS)
   });
   const text = (await readLimited(response, MAX_JSON_BYTES)).toString('utf8');
@@ -182,26 +183,64 @@ function pollDelay(headers, data) {
 }
 
 /**
+ * A multipart/form-data body (what a browser sends for a file upload): { body, type }.
+ * @param {Record<string, string>} fields
+ * @param {{ field: string, name: string, data: Buffer }} file
+ */
+function multipart(fields, file) {
+  const boundary = `----JusttPrint${crypto.randomBytes(12).toString('hex')}`;
+  const quoted = (text) => String(text).replace(/["\r\n\\]/g, '_');
+  const parts = Object.entries(fields).map(([name, value]) =>
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${quoted(name)}"\r\n\r\n${value}\r\n`)
+  );
+  parts.push(
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${quoted(file.field)}"; filename="${quoted(file.name)}"\r\nContent-Type: application/octet-stream\r\n\r\n`
+    ),
+    Buffer.from(file.data),
+    Buffer.from(`\r\n--${boundary}--\r\n`)
+  );
+  return { body: Buffer.concat(parts), type: `multipart/form-data; boundary=${boundary}` };
+}
+
+/**
  * Ask BrickForge to make the set's files and wait until they are ready: the address of the ZIP,
  * and what was converted ({ url, converted }). A Parts Library set that is ready is not made again.
- * @param {{ source: string, set: string, format: string, coverage?: any }} request
+ * `moc`: a custom model's parts list file instead of a set ({ fileName, data }), made the same way.
+ * @param {{ source: string, set?: string | null, moc?: { fileName: string, data: Buffer } | null, format: string, coverage?: any }} request
  * @param {{ fetchImpl?: typeof httpsFetch, signal?: AbortSignal | null, onStatus?: (text: string) => void, job?: any }} [options]
  */
-async function filesReady({ source, set, format, coverage = null }, { fetchImpl = httpsFetch, signal = null, onStatus = () => {}, job = {} } = {}) {
+async function filesReady(
+  { source, set = null, moc = null, format, coverage = null },
+  { fetchImpl = httpsFetch, signal = null, onStatus = () => {}, job = {} } = {}
+) {
+  const what = moc ? 'model' : 'set';
   const ready = coverage && coverage.readyPaths && coverage.readyPaths[format];
   if (core.sourceOf(source) === 'parts' && ready && /^\/brickforge-parts\/ready\//.test(ready)) {
     return { url: `${core.HOST}${ready}`, converted: coverage.total ? { done: coverage.available, total: coverage.total } : null };
   }
   onStatus('Asking BrickForge for the files');
-  const endpoint = core.sourceOf(source) === 'parts' ? '/api/v2/conversions/brickforge-parts-sets' : '/api/v2/conversions/sets';
+  const parts = core.sourceOf(source) === 'parts';
+  const endpoint = moc
+    ? parts
+      ? '/api/v2/conversions/brickforge-parts-mocs'
+      : '/api/v2/conversions/mocs'
+    : parts
+      ? '/api/v2/conversions/brickforge-parts-sets'
+      : '/api/v2/conversions/sets';
+  // The converter makes a custom model's 3MF for Bambu Studio and Orca Slicer both; the Parts Library as asked.
+  /** @type {Record<string, string>} */
+  const fields = parts ? { resolution: 'standard', three_mf_format: format } : { resolution: 'standard' };
   const created = await call(fetchImpl, endpoint, {
     method: 'POST',
-    body: { set_number: set, resolution: 'standard', three_mf_format: format },
+    ...(moc
+      ? { raw: multipart(fields, { field: 'file', name: moc.fileName, data: moc.data }) }
+      : { body: { set_number: set, resolution: 'standard', three_mf_format: format } }),
     headers: { 'idempotency-key': crypto.randomUUID() },
     signal
   });
   if (!created.ok || !created.data.task_id || !created.data.subscriber_token) {
-    throw siteError(errorMessage(created.data, `BrickForge could not start the set (${created.status})`));
+    throw siteError(errorMessage(created.data, `BrickForge could not start the ${what} (${created.status})`));
   }
   const task = String(created.data.task_id);
   const token = String(created.data.subscriber_token);
@@ -213,7 +252,10 @@ async function filesReady({ source, set, format, coverage = null }, { fetchImpl 
   while (data.status !== 'SUCCESS') {
     if (['FAILURE', 'CANCELLED', 'EXPIRED'].includes(data.status)) {
       throw siteError(
-        errorMessage(data, data.status === 'EXPIRED' ? 'BrickForge let the files expire' : `BrickForge could not make the set (${data.status.toLowerCase()})`)
+        errorMessage(
+          data,
+          data.status === 'EXPIRED' ? 'BrickForge let the files expire' : `BrickForge could not make the ${what} (${data.status.toLowerCase()})`
+        )
       );
     }
     if (Date.now() - started > MAX_WAIT_MS) throw siteError('BrickForge took more than 3 hours. Try again later');
@@ -331,8 +373,8 @@ function earlierFolder(sourceUrl, ctx) {
   return null;
 }
 
-/** The ZIP's own name, from the download's answer, else "<set> <name>.zip". */
-function zipNameOf(headers, set, name) {
+/** The ZIP's own name, from the download's answer, else `fallback` ("10281-1 Bonsai Tree.zip"); `fallback` when BrickForge's name is only a number ("moc-b539c6606b05.zip"). */
+function zipNameOf(headers, fallback) {
   const disposition = String((headers && headers.get && headers.get('content-disposition')) || '');
   const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
   let given = match ? match[1].trim() : '';
@@ -341,7 +383,134 @@ function zipNameOf(headers, set, name) {
   } catch (_) {
     /* kept as written */
   }
-  return /\.zip$/i.test(given) ? given : `${set}${name ? ` ${name}` : ''}.zip`;
+  return /\.zip$/i.test(given) && !/^moc-[0-9a-f]+\.zip$/i.test(given) ? given : fallback;
+}
+
+/**
+ * Run one download (a set or a custom model) as a job that Stop can end: `work(job)` gets
+ * { controller, cancel }, where `cancel` (set while BrickForge is working) cancels BrickForge's request.
+ * @template T
+ * @param {string} key
+ * @param {string} busyMessage
+ * @param {(job: { cancel: (() => Promise<any>) | null, controller: AbortController }) => Promise<T>} work
+ * @returns {Promise<T>}
+ */
+async function asJob(key, busyMessage, work) {
+  if (running.has(key)) throw siteError(busyMessage);
+  const controller = new AbortController();
+  /** @type {{ cancel: (() => Promise<any>) | null, controller: AbortController }} */
+  const job = { cancel: null, controller };
+  running.set(key, job);
+  try {
+    return await work(job);
+  } catch (error) {
+    if (controller.signal.aborted || error.code === 'STOPPED') {
+      if (job.cancel) await job.cancel();
+      throw stoppedError();
+    }
+    throw error;
+  } finally {
+    running.delete(key);
+  }
+}
+
+/**
+ * The files BrickForge made, into the library: the ZIP downloaded into `target` and unpacked
+ * (unpackSet), the folder scanned (one model, the others its parts), the main model's title and
+ * description, and the picture (when there is one) as the cover. Answers what importSet answers.
+ * @param {{ target: string, details: any, link: { site: string, id: string, url: string }, ready: { url: string, converted: { done: number, total: number } | null },
+ *   title: string, description: string, image?: string | null, imageName?: string, zipName: string, label: string, missing?: string[], keep?: { name: string, data: Buffer } | null }} what
+ * @param {{ fetchImpl: typeof httpsFetch, controller: AbortController, onStatus: (text: string) => void, onProgress: ((received: number, total: number | null) => void) | null, ctx: any }} options
+ */
+async function deliver(what, { fetchImpl, controller, onStatus, onProgress, ctx }) {
+  const { maxUploadBytes, notAddedFiles, placeWithoutReplacing } = require('./uploads');
+  const siteDetails = require('./site-details');
+  const { target, details, link, ready } = what;
+  const tempPath = path.join(target, `.justtprint-${crypto.randomBytes(6).toString('hex')}.part`);
+  /** @type {any} */
+  let headers = null;
+  const fetchKeepingHeaders = /** @type {typeof httpsFetch} */ (
+    async (url, options) => {
+      const response = await fetchImpl(url, { ...options, signal: controller.signal });
+      headers = response.headers;
+      return response;
+    }
+  );
+  onStatus('Downloading the files');
+  let placed;
+  try {
+    await siteDetails.saveTo(ready.url, tempPath, { fetchImpl: fetchKeepingHeaders, maxBytes: maxUploadBytes(), onProgress });
+    onStatus('Unpacking the files');
+    placed = await unpackSet(target, tempPath, zipNameOf(headers, what.zipName));
+  } catch (error) {
+    fs.rmSync(tempPath, { force: true });
+    if (controller.signal.aborted) throw stoppedError();
+    throw error;
+  }
+  if (!placed.models.length) throw siteError('BrickForge’s download holds no 3MF or STL files');
+  // A custom model's parts list, as it was uploaded, stays with it.
+  if (what.keep) {
+    const { plainName } = require('./site-files');
+    const into = path.join(target, 'other');
+    const name = plainName(what.keep.name, 'parts-list');
+    fs.mkdirSync(into, { recursive: true });
+    const same = path.join(into, name);
+    if (!(fs.existsSync(same) && fs.readFileSync(same).equals(what.keep.data))) {
+      const temp = path.join(into, `.justtprint-${crypto.randomBytes(6).toString('hex')}.part`);
+      fs.writeFileSync(temp, what.keep.data);
+      placeWithoutReplacing(temp, into, name);
+    }
+    placed.other.push(path.join('other', name));
+  }
+
+  onStatus('Adding it to the library');
+  const finished = await siteDetails.finishFolder(target, details, link, placed.main, ctx);
+  if (finished.mainFile) {
+    database.db
+      .prepare(
+        `UPDATE models SET
+          title = CASE WHEN title IS NULL OR title = '' OR title = ? THEN ? ELSE title END,
+          description = CASE WHEN description IS NULL OR description = '' THEN ? ELSE description END
+        WHERE filePath = ?`
+      )
+      .run(path.basename(finished.mainFile).replace(/\.[^.]+$/, ''), what.title, what.description, finished.mainFile);
+  }
+  // The set's photo (Rebrickable's) becomes the folder's cover, and so the model's first picture.
+  if (what.image) {
+    const modelFolders = require('./model-folders');
+    try {
+      const name = await modelFolders.saveFromSite(target, what.image, what.imageName || null, {
+        fetchImpl,
+        allowedHost: allowedPicture,
+        maxBytes: 20 * 1024 * 1024,
+        kind: 'image'
+      });
+      await modelFolders.coverIfNone(target, { preferred: name });
+      // A main model in a color folder (STL files only) is not directly in the set's folder,
+      // where the cover goes by itself: it gets the photo first too.
+      if (finished.mainFile && path.dirname(finished.mainFile) !== target) {
+        const row = database.db.prepare('SELECT cover_thumbnail FROM model_folders WHERE path = ?').get(modelFolders.folderKey(target));
+        if (row && row.cover_thumbnail) modelFolders.putFirst(finished.mainFile, row.cover_thumbnail, null);
+      }
+    } catch (error) {
+      console.warn(`[BrickForge] ${what.label}: no picture: ${error.message}`);
+    }
+  }
+  const converted = ready.converted;
+  const missing = what.missing || [];
+  const notConverted = converted && converted.done < converted.total ? converted.total - converted.done : 0;
+  const warning =
+    converted && notConverted
+      ? `${notConverted} of ${converted.total} part types could not be converted: the parts list (under Other Files) marks them in red`
+      : missing.length
+        ? `${missing.length} of the set's part types are not in the Parts Library yet`
+        : null;
+  const notAdded = notAddedFiles(
+    placed.models.map((rel) => path.join(target, rel)),
+    'its file type is not scanned (Settings → Scanning → File Types)'
+  );
+  console.log(`[BrickForge] ${what.label}: ${placed.models.length} model file(s) into ${target}`);
+  return { folder: target, ...finished, saved: placed.models, other: placed.other, zip: placed.zip, converted, warning, notAdded };
 }
 
 /**
@@ -359,15 +528,8 @@ async function importSet(
   const format = core.formatFor(source, wantedFormat);
   const set = core.parseSetRef(ref);
   if (!set) throw siteError('Not a LEGO set number (such as 10281 or 10281-1)');
-  const key = runKey(source, set);
-  if (running.has(key)) throw siteError(`Set ${set} is already being downloaded`);
-  const controller = new AbortController();
-  /** @type {{ cancel: (() => Promise<any>) | null, controller: AbortController }} */
-  const job = { cancel: null, controller };
-  running.set(key, job);
-  try {
-    const { checkWritableFolder, maxUploadBytes, notAddedFiles } = require('./uploads');
-    const siteDetails = require('./site-details');
+  return asJob(runKey(source, set), `Set ${set} is already being downloaded`, async (job) => {
+    const { checkWritableFolder } = require('./uploads');
     const ctx = require('./path-context').networkPathContext();
     const parent = checkWritableFolder(folder, ctx);
 
@@ -376,113 +538,98 @@ async function importSet(
     if (source === 'parts' && info.partsLibrary && !info.partsLibrary.available) {
       throw siteError('The BrickForge Parts Library has none of this set’s pieces yet');
     }
-    const ready = await filesReady({ source, set: info.set, format, coverage: info.partsLibrary }, { fetchImpl, signal: controller.signal, onStatus, job });
-
+    const ready = await filesReady({ source, set: info.set, format, coverage: info.partsLibrary }, { fetchImpl, signal: job.controller.signal, onStatus, job });
     const sourceUrl = core.SOURCES[source].url(info.set);
     const details = core.folderDetails({ source, set: info.set, name: info.name });
-    const target = earlierFolder(sourceUrl, ctx) || siteDetails.makeModelFolder(parent, details);
-    const tempPath = path.join(target, `.justtprint-${crypto.randomBytes(6).toString('hex')}.part`);
-    /** @type {any} */
-    let headers = null;
-    const fetchKeepingHeaders = /** @type {typeof httpsFetch} */ (
-      async (url, options) => {
-        const response = await fetchImpl(url, { ...options, signal: controller.signal });
-        headers = response.headers;
-        return response;
-      }
-    );
-    onStatus('Downloading the set');
-    let placed;
-    try {
-      await siteDetails.saveTo(ready.url, tempPath, { fetchImpl: fetchKeepingHeaders, maxBytes: maxUploadBytes(), onProgress });
-      onStatus('Unpacking the set');
-      placed = await unpackSet(target, tempPath, zipNameOf(headers, info.set, info.name));
-    } catch (error) {
-      fs.rmSync(tempPath, { force: true });
-      if (controller.signal.aborted) throw stoppedError();
-      throw error;
-    }
-    if (!placed.models.length) throw siteError('The set’s download holds no 3MF or STL files');
-
-    onStatus('Adding the set to the library');
-    const link = { site: details.site, id: info.set, url: sourceUrl };
-    const finished = await siteDetails.finishFolder(target, details, link, placed.main, ctx);
+    const target = earlierFolder(sourceUrl, ctx) || require('./site-details').makeModelFolder(parent, details);
     const missing = source === 'parts' && info.partsLibrary ? info.partsLibrary.missing : [];
-    if (finished.mainFile) {
-      database.db
-        .prepare(
-          `UPDATE models SET
-            title = CASE WHEN title IS NULL OR title = '' OR title = ? THEN ? ELSE title END,
-            description = CASE WHEN description IS NULL OR description = '' THEN ? ELSE description END
-          WHERE filePath = ?`
-        )
-        .run(
-          path.basename(finished.mainFile).replace(/\.[^.]+$/, ''),
-          `${info.set} ${info.name || 'LEGO set'}`,
-          core.describeSet({ source, set: info.set, name: info.name, parts: info.parts, format, converted: ready.converted, missing }),
-          finished.mainFile
-        );
-    }
-    // The set's photo (Rebrickable's) becomes the folder's cover, and so the model's first picture.
-    if (info.image) {
-      const modelFolders = require('./model-folders');
-      try {
-        const name = await modelFolders.saveFromSite(target, info.image, `${info.set}.jpg`, {
-          fetchImpl,
-          allowedHost: allowedPicture,
-          maxBytes: 20 * 1024 * 1024,
-          kind: 'image'
-        });
-        await modelFolders.coverIfNone(target, { preferred: name });
-        // A main model in a color folder (STL files only) is not directly in the set's folder,
-        // where the cover goes by itself: it gets the photo first too.
-        if (finished.mainFile && path.dirname(finished.mainFile) !== target) {
-          const row = database.db.prepare('SELECT cover_thumbnail FROM model_folders WHERE path = ?').get(modelFolders.folderKey(target));
-          if (row && row.cover_thumbnail) modelFolders.putFirst(finished.mainFile, row.cover_thumbnail, null);
-        }
-      } catch (error) {
-        console.warn(`[BrickForge] ${info.set}: no picture: ${error.message}`);
-      }
-    }
-    const converted = ready.converted;
-    const notConverted = converted && converted.done < converted.total ? converted.total - converted.done : 0;
-    const warning =
-      converted && notConverted
-        ? `${notConverted} of ${converted.total} part types could not be converted: the parts list (under Other Files) marks them in red`
-        : missing.length
-          ? `${missing.length} of the set's part types are not in the Parts Library yet`
-          : null;
-    const notAdded = notAddedFiles(
-      placed.models.map((rel) => path.join(target, rel)),
-      'its file type is not scanned (Settings → Scanning → File Types)'
+    const result = await deliver(
+      {
+        target,
+        details,
+        link: { site: details.site, id: info.set, url: sourceUrl },
+        ready,
+        title: `${info.set} ${info.name || 'LEGO set'}`,
+        description: core.describeSet({ source, set: info.set, name: info.name, parts: info.parts, format, converted: ready.converted, missing }),
+        image: info.image,
+        imageName: `${info.set}.jpg`,
+        zipName: `${info.set}${info.name ? ` ${info.name}` : ''}.zip`,
+        label: `${info.set} (${core.SOURCES[source].label}, ${format})`,
+        missing
+      },
+      { fetchImpl, controller: job.controller, onStatus, onProgress, ctx }
     );
-    console.log(`[BrickForge] ${info.set} (${core.SOURCES[source].label}, ${format}): ${placed.models.length} model file(s) into ${target}`);
-    return {
-      folder: target,
-      set: info.set,
-      name: info.name,
-      ...finished,
-      saved: placed.models,
-      other: placed.other,
-      zip: placed.zip,
-      converted: ready.converted,
-      warning,
-      notAdded
-    };
-  } catch (error) {
-    if (controller.signal.aborted || error.code === 'STOPPED') {
-      if (job.cancel) await job.cancel();
-      throw stoppedError();
-    }
-    throw error;
-  } finally {
-    running.delete(key);
-  }
+    return { ...result, set: info.set, name: info.name };
+  });
 }
 
-/** Stop a set's download (BrickForge's request is cancelled too). False when none is running. */
-function stop(set, source = 'converter') {
-  const job = running.get(runKey(source, core.parseSetRef(set) || String(set)));
+/** The largest parts list file a custom model may have (a Studio .io file holds a picture too). */
+const MAX_MOC_BYTES = 20 * 1024 * 1024;
+
+/**
+ * Make a custom model (a MOC) printable with BrickForge from its parts list file (Studio .io,
+ * LDraw .ldr, BrickStore .bsx, BrickLink .xml, .csv or .pbg) into a folder of its
+ * own in `folder` (the Upload folder), or the folder of an earlier one of the same name and source.
+ * The parts list file is kept under Other Files. Answers { folder, name, mainFile, inLibrary, saved,
+ * other, zip, warning, converted, notAdded }.
+ * @param {{ fileName: string, data: string | Buffer, name?: string | null, source?: string, format?: string, folder: string }} request
+ *   `data`: the file (base64, or a data URL); `name`: the model's name (the file's name without its extension when not given).
+ * @param {{ fetchImpl?: typeof httpsFetch, onStatus?: (text: string) => void, onProgress?: ((received: number, total: number | null) => void) | null }} [options]
+ */
+async function importMoc(
+  { fileName, data, name: wantedName = null, source: wantedSource = 'converter', format: wantedFormat = 'bambu', folder },
+  { fetchImpl = httpsFetch, onStatus = () => {}, onProgress = null } = {}
+) {
+  const source = core.sourceOf(wantedSource);
+  const format = core.formatFor(source, wantedFormat);
+  if (!core.isMocFile(fileName)) throw siteError(`Not a parts list BrickForge reads (${core.MOC_EXTENSIONS.join(', ')})`);
+  const text = Buffer.isBuffer(data) ? '' : String(data || '');
+  const bytes = Buffer.isBuffer(data) ? data : Buffer.from(text.startsWith('data:') ? text.slice(text.indexOf(',') + 1) : text, 'base64');
+  if (!bytes.length) throw siteError('The parts list file is empty');
+  if (bytes.length > MAX_MOC_BYTES) throw siteError('The parts list file is larger than 20 MB');
+  const name = core.mocName(wantedName || fileName);
+  return asJob(`${source}:moc:${name.toLowerCase()}`, `${name} is already being made`, async (job) => {
+    const { checkWritableFolder } = require('./uploads');
+    const ctx = require('./path-context').networkPathContext();
+    const parent = checkWritableFolder(folder, ctx);
+    const ready = await filesReady(
+      { source, moc: { fileName: require('./site-files').plainName(fileName, 'model.ldr'), data: bytes }, format },
+      {
+        fetchImpl,
+        signal: job.controller.signal,
+        onStatus,
+        job
+      }
+    );
+    const sourceUrl = core.SOURCES[source].mocUrl(name);
+    const details = core.mocFolderDetails({ source, name });
+    const target = earlierFolder(sourceUrl, ctx) || require('./site-details').makeModelFolder(parent, details);
+    const result = await deliver(
+      {
+        target,
+        details,
+        link: { site: details.site, id: name, url: sourceUrl },
+        ready,
+        title: name,
+        description: core.describeMoc({ source, name, fileName, format, converted: ready.converted }),
+        zipName: `${name}.zip`,
+        label: `${name} (custom model, ${core.SOURCES[source].label})`,
+        keep: { name: fileName, data: bytes }
+      },
+      { fetchImpl, controller: job.controller, onStatus, onProgress, ctx }
+    );
+    return { ...result, name };
+  });
+}
+
+/**
+ * Stop a download (BrickForge's request is cancelled too): { set } or { moc } (the custom model's
+ * name), and its source. False when none is running.
+ * @param {{ set?: string | null, moc?: string | null, source?: string }} which
+ */
+function stop({ set = null, moc = null, source = 'converter' }) {
+  const key = moc ? `${core.sourceOf(source)}:moc:${core.mocName(moc).toLowerCase()}` : runKey(source, core.parseSetRef(String(set || '')) || String(set));
+  const job = running.get(key);
   if (!job) return false;
   job.controller.abort();
   return true;
@@ -493,4 +640,4 @@ const setPollScale = (scale) => {
   pollScale = scale;
 };
 
-module.exports = { filesReady, importSet, lookUp, partsCoverage, pollDelay, setPollScale, stop, unpackSet, zipNameOf };
+module.exports = { filesReady, importMoc, importSet, lookUp, multipart, partsCoverage, pollDelay, setPollScale, stop, unpackSet, zipNameOf };

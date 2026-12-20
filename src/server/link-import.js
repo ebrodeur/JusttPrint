@@ -203,11 +203,15 @@ function knownModels(db) {
   return known;
 }
 
-/** Pasted text → the links in it, each marked new or already in the library. */
+/** Pasted text → the links in it, each marked new or already in the library, and the LEGO sets it names (`sets`). */
 function checkLinks(db, text) {
-  const { links, lists, unsupported, skipped } = findModelLinks(text);
+  const { links, lists, unsupported: notModels, skipped } = findModelLinks(text);
+  // LEGO sets (set numbers, Rebrickable, Brickset, LEGO.com and BrickForge pages) are downloaded from BrickForge.
+  const lego = require('../core/brickforge').findSetLines(text);
+  const unsupported = notModels.filter((raw) => !lego.raws.includes(raw));
   const known = knownModels(db);
   return {
+    sets: lego.sets,
     links: links.map((link) => {
       const existing = known.get(linkKey(link));
       return {

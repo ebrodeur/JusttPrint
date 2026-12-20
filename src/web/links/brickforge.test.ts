@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatsFor, partsLibraryLine } from './brickforge';
+import { formatsFor, isMocFile, mocName, partsLibraryLine } from './brickforge';
 
 describe('Add LEGO Set', () => {
   it('offers Orca only for the converter', () => {
@@ -17,5 +17,13 @@ describe('Add LEGO Set', () => {
     expect(partsLibraryLine({ ...base, available: 167, total: 167, complete: true, ready: ['bambu', 'none'] })).toBe(
       'Has the whole set (167 part types), ready to download at once.'
     );
+  });
+
+  it('takes the parts list files BrickForge reads, and names the model after the file', () => {
+    expect(isMocFile('Castle.IO') && isMocFile('tower.ldr') && !isMocFile('tower.stl')).toBe(true);
+    expect(mocName('My_Castle v2.io')).toBe('My Castle v2');
+    expect(mocName('.io')).toBe('Custom model');
+    expect(formatsFor('converter', 'moc').map((f) => f.id)).toEqual(['bambu']);
+    expect(formatsFor('parts', 'moc').map((f) => f.id)).toEqual(['bambu', 'none']);
   });
 });

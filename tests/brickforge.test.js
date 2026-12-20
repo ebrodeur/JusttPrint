@@ -15,6 +15,9 @@ function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
 }
 
+const { folderParts } = require('../src/core/name-format');
+const folderPartsOf = (details) => folderParts('[{Site}] {Designer} [{Site Id}] {Title}', details);
+
 async function main() {
   // Set numbers and set pages.
   assert.strictEqual(core.parseSetRef('10281'), '10281-1');
@@ -29,6 +32,27 @@ async function main() {
   assert.strictEqual(core.parseSetRef('hello'), null);
   assert.deepStrictEqual(core.findSets('10281\nhttps://rebrickable.com/sets/10281-1/x/ 75192-1'), ['10281-1', '75192-1']);
 
+  // Add Links: a line that is only a set number, or a set page anywhere; not a number among words.
+  assert.deepStrictEqual(
+    core.findSetLines('10281\nBenchy 2024 remix\nsee https://rebrickable.com/sets/75192-1/falcon/.\nhttps://www.printables.com/model/3161'),
+    {
+      sets: ['10281-1', '75192-1'],
+      raws: ['https://rebrickable.com/sets/75192-1/falcon/.']
+    }
+  );
+
+  // Custom models (MOCs): the files BrickForge reads, and their names.
+  assert.ok(core.isMocFile('Castle.io') && core.isMocFile('x.LDR') && !core.isMocFile('x.stl') && !core.isMocFile('x.mpd'));
+  assert.strictEqual(core.mocName('My_Castle v2.io'), 'My Castle v2');
+  assert.strictEqual(core.mocName('Tower'), 'Tower');
+  assert.strictEqual(core.mocName('.io'), 'Custom model');
+  assert.strictEqual(core.SOURCES.converter.mocUrl('My Castle'), 'https://brickforge.xyz/#moc=My%20Castle');
+  assert.deepStrictEqual(folderPartsOf(core.mocFolderDetails({ source: 'parts', name: 'My Castle' })), ['[BrickForge Parts] My Castle']);
+  assert.match(
+    core.describeMoc({ source: 'converter', name: 'Tower', fileName: 'Tower.io', format: 'bambu', converted: { done: 2, total: 2 } }),
+    /Bambu Studio and for Orca/
+  );
+
   // The source link a set's files keep.
   assert.strictEqual(core.SOURCES.converter.url('10281-1'), 'https://brickforge.xyz/#set=10281-1');
   assert.deepStrictEqual(core.parseSourceUrl('https://brickforge.xyz/brickforge-parts#set=43292-1'), { source: 'parts', set: '43292-1' });
@@ -37,7 +61,7 @@ async function main() {
   assert.strictEqual(core.formatFor('parts', 'orca'), 'bambu');
   assert.strictEqual(core.formatFor('converter', 'orca'), 'orca');
   assert.deepStrictEqual(core.folderDetails({ source: 'parts', set: '43292-1', name: 'Pua' }).site, 'brickforge-parts');
-  const { folderParts } = require('../src/core/name-format');
+
   assert.deepStrictEqual(
     folderParts('[{Site}] {Designer} [{Site Id}] {Title}', core.folderDetails({ source: 'converter', set: '10281-1', name: 'Bonsai Tree' })),
     ['[BrickForge] LEGO [10281-1] Bonsai Tree']
@@ -140,16 +164,36 @@ async function main() {
   );
   assert.strictEqual(typeof job.cancel, 'function');
 
+  // A custom model: its parts list goes up as a file; the converter is not told a format.
+  const mocCalls = [];
+  const mocAnswers = [
+    json(202, { task_id: 'M1', subscriber_token: 't', status: 'SUCCESS', progress: { completed_parts: 2, total_parts: 2 } }),
+    json(200, { artifact_id: 'B', grant: 'c' })
+  ];
+  const mocFetch = async (url, options = {}) => {
+    mocCalls.push({ url, headers: options.headers, body: options.body });
+    return mocAnswers.shift();
+  };
+  const mocReady = await server.filesReady(
+    { source: 'converter', moc: { fileName: 'Tower.ldr', data: Buffer.from('1 15 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat') }, format: 'orca' },
+    { fetchImpl: mocFetch }
+  );
+  assert.strictEqual(mocCalls[0].url, 'https://brickforge.xyz/api/v2/conversions/mocs');
+  assert.match(mocCalls[0].headers['content-type'], /^multipart\/form-data; boundary=/);
+  const sent = mocCalls[0].body.toString();
+  assert.ok(sent.includes('filename="Tower.ldr"') && sent.includes('3005.dat') && sent.includes('name="resolution"') && !sent.includes('three_mf_format'));
+  assert.deepStrictEqual(mocReady.converted, { done: 2, total: 2 });
+
   assert.strictEqual(server.pollDelay(new Headers({ 'retry-after': '9' }), {}), 0);
   server.setPollScale(1);
   assert.strictEqual(server.pollDelay(new Headers({ 'retry-after': '9' }), {}), 9000);
   assert.strictEqual(server.pollDelay(new Headers(), { poll_after_seconds: 0 }), 5000);
   assert.strictEqual(server.pollDelay(new Headers(), { poll_after_seconds: 0.2 }), 2000);
   assert.strictEqual(
-    server.zipNameOf(new Headers({ 'content-disposition': 'attachment; filename=43292-1-Pua-Bambu.zip' }), '43292-1', 'Pua'),
+    server.zipNameOf(new Headers({ 'content-disposition': 'attachment; filename=43292-1-Pua-Bambu.zip' }), '43292-1 Pua.zip'),
     '43292-1-Pua-Bambu.zip'
   );
-  assert.strictEqual(server.zipNameOf(new Headers(), '1-1', 'X'), '1-1 X.zip');
+  assert.strictEqual(server.zipNameOf(new Headers(), '1-1 X.zip'), '1-1 X.zip');
 
   // Unpacking: 3MF projects into the folder, the parts list into other/, the ZIP kept for its STLs.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jp-brickforge-'));

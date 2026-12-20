@@ -1170,6 +1170,26 @@ async function browserChecks(base, wsUrl, session) {
         .catch(() => false)
     );
     check('Add LEGO Set cannot start without a set', await page.isDisabled('#jp-lego-start'));
+    // Custom Model (MOC): a parts list file is made printable; another kind of file is refused before sending.
+    await page.click('#jp-lego-dialog [role=tab]:has-text("Custom Model")');
+    await page.setInputFiles('#jp-lego-moc-file', { name: 'Tower.stl', mimeType: 'application/octet-stream', buffer: Buffer.from('solid x') });
+    const mocRefused = await page
+      .waitForSelector('#jp-lego-moc-problem', { timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    await page.setInputFiles('#jp-lego-moc-file', {
+      name: 'My_Tower.ldr',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('1 15 0 0 0 1 0 0 0 1 0 0 0 1 3005.dat')
+    });
+    const mocNamed = await page
+      .waitForFunction(() => document.querySelector('#jp-lego-moc-title')?.value === 'My Tower', null, { timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    check(
+      'Add LEGO Set has a Custom Model tab that takes a parts list file, named after it',
+      mocRefused && mocNamed && !(await page.isDisabled('#jp-lego-start')) && (await page.textContent('#jp-lego-start'))?.trim() === 'Make Printable'
+    );
     await page.click('#jp-lego-close');
     await page.waitForSelector('#jp-lego-dialog[open]', { state: 'detached', timeout: 5000 }).catch(() => {});
     await page.keyboard.press('Escape');

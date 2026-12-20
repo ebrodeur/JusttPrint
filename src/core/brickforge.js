@@ -23,6 +23,8 @@ const SOURCES = {
     site: 'brickforge',
     /** @param {string} set */
     url: (set) => `${HOST}/#set=${set}`,
+    /** @param {string} name a custom model's name */
+    mocUrl: (name) => `${HOST}/#moc=${encodeURIComponent(name)}`,
     formats: ['bambu', 'orca', 'none']
   },
   parts: {
@@ -30,6 +32,8 @@ const SOURCES = {
     site: 'brickforge-parts',
     /** @param {string} set */
     url: (set) => `${HOST}/brickforge-parts#set=${set}`,
+    /** @param {string} name a custom model's name */
+    mocUrl: (name) => `${HOST}/brickforge-parts#moc=${encodeURIComponent(name)}`,
     formats: ['bambu', 'none']
   }
 };
@@ -95,6 +99,35 @@ function findSets(text) {
   return sets;
 }
 
+/**
+ * LEGO sets in text pasted into Add Links: a line that is only a set number ("10281", "10281-1"),
+ * or a set's page on Rebrickable, Brickset, LEGO.com or BrickForge anywhere on a line. A number
+ * among other words is not taken for a set. Answers { sets: ["10281-1"], raws: [the links as pasted] }.
+ * @param {string} text
+ */
+function findSetLines(text) {
+  const sets = [];
+  const raws = [];
+  const add = (set) => {
+    if (set && !sets.includes(set)) sets.push(set);
+  };
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (SET_NUMBER.test(trimmed)) {
+      add(parseSetRef(trimmed));
+      continue;
+    }
+    for (const candidate of line.match(/(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:rebrickable\.com|brickset\.com|lego\.com|brickforge\.xyz)\/[^\s<>"']+/gi) || []) {
+      const set = parseSetRef(candidate.replace(/[)\]>.,;'"]+$/, ''));
+      if (set) {
+        add(set);
+        raws.push(candidate);
+      }
+    }
+  }
+  return { sets, raws };
+}
+
 /** The source link a set's files keep: { source, set } back from it, or null for other links. */
 function parseSourceUrl(raw) {
   const text = String(raw || '');
@@ -131,6 +164,60 @@ function folderDetails({ source, set, name }) {
     designer: { name: 'LEGO', handle: 'LEGO' },
     license: null
   };
+}
+
+/** The parts list files BrickForge makes a custom model (a MOC) from, as its page lists them: Studio .io, LDraw .ldr, BrickStore .bsx, BrickLink .xml, .csv and .pbg. */
+const MOC_EXTENSIONS = ['.io', '.ldr', '.bsx', '.xml', '.csv', '.pbg'];
+
+/** Whether a file name is a parts list BrickForge reads. */
+const isMocFile = (name) => MOC_EXTENSIONS.includes(path.extname(String(name || '')).toLowerCase());
+
+/** A custom model's name: the one given, else the file's name without its extension; tidied, at most 120 characters. */
+function mocName(value) {
+  const base = path.basename(String(value || '').replace(/\\/g, '/'));
+  const stem = base.replace(/\.(io|ldr|bsx|xml|csv|pbg)$/i, '');
+  const text = stem
+    .replace(/[_]+/g, ' ')
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  return text || 'Custom model';
+}
+
+/**
+ * The details a custom model's folder is named with: "[BrickForge] My Castle" with the format
+ * "[{Site}] {Designer} [{Site Id}] {Title}" (no designer, no number).
+ * @param {{ source: string, name: string }} model
+ */
+function mocFolderDetails({ source, name }) {
+  return { site: SOURCES[sourceOf(source)].site, id: null, title: name, titleEnglish: null, designer: { name: null, handle: null }, license: null };
+}
+
+/**
+ * The text a custom model's main model is described with (Markdown).
+ * @param {{ source: string, name: string, fileName: string, format: string, converted?: { done: number, total: number } | null }} info
+ */
+function describeMoc({ source, name, fileName, format, converted = null }) {
+  const parts = sourceOf(source) === 'parts';
+  const lines = [
+    `Custom LEGO model **${name}**, made printable ${
+      parts
+        ? 'from the **BrickForge Parts Library**: pieces modeled by hand for printing. Pieces not in the library are left out.'
+        : 'by **BrickForge**, which converts each piece from the LDraw parts library and repairs it for printing.'
+    }`,
+    '',
+    `- Parts list: ${path.basename(String(fileName || ''))} (under Other Files)`,
+    `- Format: ${parts ? FORMAT_LABELS[format] || format : '3MF for Bambu Studio and for Orca Slicer'}`
+  ];
+  if (converted && converted.total) {
+    lines.push(
+      `- Converted: ${converted.done} of ${converted.total} part types${converted.done < converted.total ? ' (the parts list marks the missing ones in red)' : ''}`
+    );
+  }
+  lines.push('- The spreadsheet of parts (with filament suggestions) is under Other Files.');
+  lines.push('', 'Check the plates, colors, orientation and supports before printing: see [the BrickForge guide](https://brickforge.xyz/guide)');
+  return lines.join('\n');
 }
 
 /** Kinds of files a set's ZIP holds that the library shows as models. */
@@ -217,11 +304,17 @@ function progressText(data) {
 module.exports = {
   FORMAT_LABELS,
   HOST,
+  MOC_EXTENSIONS,
   SOURCES,
+  describeMoc,
   describeSet,
+  findSetLines,
   findSets,
   folderDetails,
   formatFor,
+  isMocFile,
+  mocFolderDetails,
+  mocName,
   parseSetRef,
   parseSourceUrl,
   planFiles,
