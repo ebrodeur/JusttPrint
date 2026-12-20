@@ -28,11 +28,25 @@ export function SettingsRow({ item }: { item: SettingsItem }) {
 
 /** A settings form inside the page (its name and what it does are the group's heading, or its tab's). */
 function EmbeddedSetting({ item }: { item: SettingsItem }) {
-  const View = item.view;
-  if (!item.embed && !View) return null;
+  if (!item.embed) return null;
   return (
     <section className="jp-settings-form" id={`setting-${item.id}`} aria-label={item.label}>
-      {item.embed ? <EmbeddedDialog dialogId={item.embed.dialog} opener={item.embed.open} /> : View && <View />}
+      <EmbeddedDialog dialogId={item.embed.dialog} opener={item.embed.open} />
+    </section>
+  );
+}
+
+/** A panel at the bottom of a tab, under its rows, with its own heading (fork: Library Storage). */
+function SettingView({ item }: { item: SettingsItem }) {
+  const View = item.view;
+  if (!View) return null;
+  return (
+    <section className="jp-settings-view" id={`setting-${item.id}`} aria-labelledby={`setting-${item.id}-title`}>
+      <h3 className="jp-settings-view__title" id={`setting-${item.id}-title`}>
+        {item.label}
+      </h3>
+      <p className="jp-settings-group__description">{item.description}</p>
+      <View />
     </section>
   );
 }
@@ -54,8 +68,9 @@ export function SettingsPage({ section }: { section: string }) {
   const groups = useMemo(() => settingsGroups(user?.role), [user?.role]);
   const view = settingsView(groups, section);
   const group = groups.find((g) => g.id === view.group);
-  const forms = group ? group.items.filter((item) => item.embed || item.view) : [];
+  const forms = group ? group.items.filter((item) => item.embed) : [];
   const rows = group ? group.items.filter((item) => !item.embed && !item.view) : [];
+  const views = group ? group.items.filter((item) => item.view) : [];
   const form = forms.find((item) => item.id === view.form) || null;
 
   // On narrow screens the tabs scroll sideways: keep the chosen one in view.
@@ -148,6 +163,9 @@ export function SettingsPage({ section }: { section: string }) {
                 ))}
               </ul>
             )}
+            {views.map((item) => (
+              <SettingView key={item.id} item={item} />
+            ))}
           </section>
         )}
       </div>

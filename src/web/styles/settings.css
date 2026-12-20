@@ -125,6 +125,26 @@
   padding-top: var(--jp-space-4);
   border-top: 1px solid var(--jp-border);
 }
+/* A panel under a tab's rows (fork: Library Storage at the bottom of Library). */
+.jp-settings-view {
+  margin-top: var(--jp-space-4);
+  padding-top: var(--jp-space-4);
+  border-top: 1px solid var(--jp-border);
+}
+.jp-settings-view:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.jp-settings-view__title {
+  margin: 0;
+  font-size: var(--jp-text-title);
+  font-weight: 700;
+  color: var(--jp-text);
+}
+.jp-settings-view .jp-settings-group__description {
+  margin: 2px 0 var(--jp-space-3);
+}
 .jp-settings-form__header {
   display: flex;
   align-items: center;

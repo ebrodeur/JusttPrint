@@ -4087,13 +4087,15 @@ async function browserChecks(base, wsUrl, session) {
         )) && (await page.isVisible('.jp-library-header .jp-tab[aria-selected="true"]:has-text("Queue")'))
     );
     await page.evaluate(() => window.clearAllLibraryFilters());
-    // Its own section of Settings (fork): Settings › Library Storage.
-    await navMenu(page, 'Settings', 'Library Storage');
+    // At the bottom of Settings › Library (fork).
+    await navMenu(page, 'Settings', 'Library');
     await page.waitForSelector('.jp-page .jp-storage', { timeout: 10000 }).catch(() => {});
     const storageText = await page.textContent('.jp-page .jp-storage').catch(() => '');
     check(
-      'Settings › Library Storage shows the library storage',
-      /#\/settings\/storage$/.test(page.url()) && /in \d+ models?/.test(storageText) && /( of |in \d+ models)/.test(storageText),
+      'Settings › Library shows the library storage at its bottom',
+      /#\/settings\/library$/.test(page.url()) &&
+        (await page.isVisible('#settings-library .jp-settings-list + .jp-settings-view .jp-storage')) &&
+        /in \d+ models?/.test(storageText),
       storageText
     );
 
