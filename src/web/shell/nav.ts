@@ -63,7 +63,9 @@ import {
 } from 'lucide-react';
 import { scanDirectory, scanStlHome } from '../scan/scan';
 import { stlHomeDirectories } from '../scan/stlHome';
+import type { ComponentType } from 'react';
 import { findMenuAction } from './menu';
+import { StorageCard } from './Storage';
 import { navigate, type PageId } from './routes';
 import { getCurrentUser, roleAllows, type Role } from '../session';
 import { openFolderSetup } from '../startup/FolderSetup';
@@ -196,6 +198,8 @@ export interface SettingsItem {
   danger?: boolean;
   /** A settings form shown inside the Settings page: its dialog's id and the global that opens it. */
   embed?: { dialog: string; open: string };
+  /** Or a panel shown there in its place (fork: Library Storage). */
+  view?: ComponentType;
   /** The least role that sees it (default admin: settings change the whole server). */
   role?: Role;
 }
@@ -308,6 +312,22 @@ export const SETTINGS: SettingsGroup[] = [
         run: menu('Purge Models'),
         replaces: ['Purge Models'],
         danger: true
+      }
+    ]
+  },
+  {
+    id: 'storage',
+    label: 'Library Storage',
+    icon: HardDrive,
+    items: [
+      {
+        id: 'library-storage',
+        label: 'Library Storage',
+        description: 'How much room the library’s files take, and how full their drive is.',
+        icon: HardDrive,
+        run: () => navigate('settings', 'storage'),
+        view: StorageCard,
+        role: 'viewer'
       }
     ]
   },
@@ -775,7 +795,7 @@ export function settingsView(groups: SettingsGroup[], section: string): { group:
   const byGroup = groups.find((group) => group.id === section);
   const holder = byGroup || groups.find((group) => group.items.some((item) => item.id === section)) || groups[0];
   if (!holder) return { group: '', form: null };
-  const forms = holder.items.filter((item) => item.embed);
+  const forms = holder.items.filter((item) => item.embed || item.view);
   const named = forms.find((item) => item.id === section);
   return { group: holder.id, form: named ? named.id : forms[0]?.id || null };
 }

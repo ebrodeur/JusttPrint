@@ -6,7 +6,6 @@ import { navigate } from '../shell/routes';
 import { Tabs } from '../components/Tabs';
 import { useCurrentUser } from '../session';
 import { EmbeddedDialog } from '../settings/EmbeddedDialog';
-import { StorageCard } from '../shell/Storage';
 
 /** One row: icon, name, what it does; the whole row opens it. */
 export function SettingsRow({ item }: { item: SettingsItem }) {
@@ -29,10 +28,11 @@ export function SettingsRow({ item }: { item: SettingsItem }) {
 
 /** A settings form inside the page (its name and what it does are the group's heading, or its tab's). */
 function EmbeddedSetting({ item }: { item: SettingsItem }) {
-  if (!item.embed) return null;
+  const View = item.view;
+  if (!item.embed && !View) return null;
   return (
     <section className="jp-settings-form" id={`setting-${item.id}`} aria-label={item.label}>
-      <EmbeddedDialog dialogId={item.embed.dialog} opener={item.embed.open} />
+      {item.embed ? <EmbeddedDialog dialogId={item.embed.dialog} opener={item.embed.open} /> : View && <View />}
     </section>
   );
 }
@@ -54,8 +54,8 @@ export function SettingsPage({ section }: { section: string }) {
   const groups = useMemo(() => settingsGroups(user?.role), [user?.role]);
   const view = settingsView(groups, section);
   const group = groups.find((g) => g.id === view.group);
-  const forms = group ? group.items.filter((item) => item.embed) : [];
-  const rows = group ? group.items.filter((item) => !item.embed) : [];
+  const forms = group ? group.items.filter((item) => item.embed || item.view) : [];
+  const rows = group ? group.items.filter((item) => !item.embed && !item.view) : [];
   const form = forms.find((item) => item.id === view.form) || null;
 
   // On narrow screens the tabs scroll sideways: keep the chosen one in view.
@@ -96,7 +96,6 @@ export function SettingsPage({ section }: { section: string }) {
             : `What your account (${user?.roleLabel ?? ''}) can change. An admin manages the rest.`}
         </p>
       </header>
-      <StorageCard />
       <div className="jp-settings-layout">
         <nav className="jp-settings-index" aria-label="Settings">
           <ul role="tablist" aria-label="Settings groups" aria-orientation="vertical" id="jp-settings-tabs">

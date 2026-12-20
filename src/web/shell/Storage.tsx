@@ -11,31 +11,26 @@ export function formatBytes(bytes: number): string {
   return `${value >= 100 || i === 0 ? Math.round(value) : value.toFixed(1)} ${units[i]}`;
 }
 
-/** Library Storage on the Settings page: the library's files, and how full their volume is. */
+/** Settings → Library Storage (its own tab, fork): the library's files, and how full their drive is. */
 export function StorageCard() {
   const storage = useLibraryData<LibraryStorage>(library.storage);
-  if (!storage) return null;
+  if (!storage) return <p className="jp-meta">Counting the library…</p>;
   const volume = storage.volume;
   const percent = volume ? Math.round((volume.usedBytes / volume.totalBytes) * 100) : 0;
   return (
-    <section className="jp-card jp-storage" aria-labelledby="jp-storage-title" title={volume ? `Volume: ${volume.path}` : undefined}>
-      <div className="jp-storage__figures">
-        <h2 className="jp-storage__title" id="jp-storage-title">
-          Library Storage
-        </h2>
-        {volume && <span>{percent}%</span>}
-      </div>
-      <p className="jp-storage__line">
-        {formatBytes(storage.libraryBytes)} in {storage.modelCount.toLocaleString()} {storage.modelCount === 1 ? 'model' : 'models'}
+    <div className="jp-storage" aria-label="Library Storage">
+      <p className="jp-storage__big">
+        <strong>{formatBytes(storage.libraryBytes)}</strong> in {storage.modelCount.toLocaleString()} {storage.modelCount === 1 ? 'model' : 'models'}
       </p>
       {volume && (
         <>
-          <ProgressBar value={volume.usedBytes} max={volume.totalBytes} label="Library volume used" />
-          <p className="jp-storage__line">
-            Volume: {formatBytes(volume.usedBytes)} of {formatBytes(volume.totalBytes)} used
+          <ProgressBar value={volume.usedBytes} max={volume.totalBytes} label="Library drive used" />
+          <p className="jp-storage__line" title={`Volume: ${volume.path}`}>
+            The drive is {percent}% full: {formatBytes(volume.usedBytes)} of {formatBytes(volume.totalBytes)} used,{' '}
+            {formatBytes(volume.totalBytes - volume.usedBytes)} free.
           </p>
         </>
       )}
-    </section>
+    </div>
   );
 }

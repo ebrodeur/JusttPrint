@@ -4087,10 +4087,15 @@ async function browserChecks(base, wsUrl, session) {
         )) && (await page.isVisible('.jp-library-header .jp-tab[aria-selected="true"]:has-text("Queue")'))
     );
     await page.evaluate(() => window.clearAllLibraryFilters());
-    await goTo(page, 'Settings');
+    // Its own section of Settings (fork): Settings › Library Storage.
+    await navMenu(page, 'Settings', 'Library Storage');
     await page.waitForSelector('.jp-page .jp-storage', { timeout: 10000 }).catch(() => {});
     const storageText = await page.textContent('.jp-page .jp-storage').catch(() => '');
-    check('the Settings page shows Library Storage', /Library Storage/.test(storageText) && /( of |in \d+ models)/.test(storageText), storageText);
+    check(
+      'Settings › Library Storage shows the library storage',
+      /#\/settings\/storage$/.test(page.url()) && /in \d+ models?/.test(storageText) && /( of |in \d+ models)/.test(storageText),
+      storageText
+    );
 
     // Keyboard (spec §37): the skip link, a card as one Tab stop, Enter selects, focus follows the arrows.
     await page.evaluate(() => {

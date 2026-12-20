@@ -29,6 +29,7 @@ describe('shell navigation', () => {
     expect(SETTINGS.map((g) => g.label)).toEqual([
       'Appearance',
       'Library',
+      'Library Storage',
       'Sharing',
       'Scanning',
       'Slicer',
@@ -74,6 +75,7 @@ describe('roles', () => {
       // Settings unfolds into its groups (fork), then History and Help.
       'Appearance',
       'Library',
+      'Library Storage',
       'Printers',
       'Authentication',
       'About',
@@ -95,6 +97,7 @@ describe('roles', () => {
       'Settings',
       'Appearance',
       'Library',
+      'Library Storage',
       'Sharing',
       'Printers',
       'Integrations',
