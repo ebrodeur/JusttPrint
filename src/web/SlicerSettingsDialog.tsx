@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { slicers as slicerApi } from './api';
 import { ModalDialog } from './components/ModalDialog';
 import { exposeGlobal, showMessage } from './page';
+import { slicersChanged } from './slicer';
 
 declare global {
   interface Window {
@@ -120,6 +121,7 @@ export function SlicerSettingsDialog() {
     setSaving(true);
     try {
       await slicerApi.replaceAll(list);
+      slicersChanged();
       dialogRef.current?.close();
       await showMessage('Slicer Settings', 'Slicer settings saved successfully.');
     } catch (error) {

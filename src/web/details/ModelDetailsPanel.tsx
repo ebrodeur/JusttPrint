@@ -7,7 +7,7 @@ import { normalizeRating, parseThumbnails } from '../grid/ModelCard';
 import type { GridModel } from '../grid/layout';
 import { exposeGlobal } from '../page';
 import { useAdopt } from '../shell/adopt';
-import { offerSlicerSettings, sendToSlicer, type Slicer } from '../slicer';
+import { sendOrSetUp, type Slicer } from '../slicer';
 import { ModelView } from '../pages/ModelPage';
 import { useRoute } from '../shell/routes';
 
@@ -105,10 +105,7 @@ export function Rating({ model, readOnly, onSaved }: { model: PanelModel; readOn
 
 /** Open in Slicer with its dropdown of the configured slicers (spec §25). */
 export function SlicerButton({ filePath, slicers }: { filePath: string; slicers: Slicer[] }) {
-  const send = (slicer?: Slicer) => {
-    if (!slicer) return offerSlicerSettings();
-    return sendToSlicer([filePath], slicer);
-  };
+  const send = (slicer?: Slicer) => sendOrSetUp([filePath], slicer);
   return (
     <div className="jp-split">
       <button

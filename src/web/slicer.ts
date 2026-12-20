@@ -3,6 +3,7 @@
  * answers with a command that the helper on this computer runs (window.electron.launchSlicerCommand,
  * server-bridge.js). Used by the 3D preview and the details panel's Open in Slicer.
  */
+import { useEffect, useState } from 'react';
 import { showMessage } from './page';
 
 export interface Slicer {
@@ -58,4 +59,43 @@ export async function sendToSlicer(filePaths: string[], slicer: Slicer) {
 export async function offerSlicerSettings() {
   const answer = await showMessage('Send to Slicer', 'No slicer configured. Open Slicer Settings now?', ['Open Slicer Settings', 'Cancel']);
   if (answer === 'Open Slicer Settings') window.openSlicerSettings?.();
+}
+
+/** Settings → Slicer was saved: the pages showing Open in Slicer load the list again (fork). */
+const SLICERS_CHANGED = 'jp:slicers-changed';
+export function slicersChanged() {
+  window.dispatchEvent(new Event(SLICERS_CHANGED));
+}
+
+/** The configured slicers, loaded again whenever Slicer Settings is saved. */
+export function useSlicers(): Slicer[] {
+  const [slicers, setSlicers] = useState<Slicer[]>([]);
+  useEffect(() => {
+    let live = true;
+    const load = () => {
+      loadSlicers().then(
+        (list) => {
+          if (live) setSlicers(list);
+        },
+        () => {}
+      );
+    };
+    load();
+    window.addEventListener(SLICERS_CHANGED, load);
+    return () => {
+      live = false;
+      window.removeEventListener(SLICERS_CHANGED, load);
+    };
+  }, []);
+  return slicers;
+}
+
+/**
+ * Send to this slicer; without one, ask the server again first (the list on the page may be older
+ * than Slicer Settings) and only then offer to set one up.
+ */
+export async function sendOrSetUp(filePaths: string[], slicer?: Slicer) {
+  const chosen = slicer || (await loadSlicers())[0];
+  if (chosen) return sendToSlicer(filePaths, chosen);
+  return offerSlicerSettings();
 }

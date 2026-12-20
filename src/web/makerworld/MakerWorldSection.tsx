@@ -4,7 +4,7 @@ import { Button, IconButton } from '../components/Button';
 import { Menu } from '../components/Menu';
 import { useCan } from '../session';
 import { Fold } from '../components/Fold';
-import { loadSlicers, offerSlicerSettings, sendToSlicer, type Slicer } from '../slicer';
+import { sendOrSetUp, useSlicers, type Slicer } from '../slicer';
 import { onServerEvent } from '../page';
 import {
   SITE_DETAILS_CHANGED,
@@ -246,7 +246,7 @@ function PageModelPart({ details }: { details: MakerWorldDetails }) {
 
 /** Open one file in a slicer: the first slicer, or one picked from the arrow's list. */
 function SlicerButton({ filePath, label, slicers }: { filePath: string; label: string; slicers: Slicer[] }) {
-  const send = (slicer?: Slicer) => (slicer ? sendToSlicer([filePath], slicer) : offerSlicerSettings());
+  const send = (slicer?: Slicer) => sendOrSetUp([filePath], slicer);
   return (
     <span className="jp-mw__slicer">
       <Button
@@ -289,10 +289,7 @@ const profileName = (profile: MakerWorldProfile) => profile.nameEnglish || profi
  * of a kit, or versions for other printers) chooses which one goes to the slicer here.
  */
 function ProfileFiles({ details, downloads, currentPath }: { details: MakerWorldDetails; downloads: ProfileDownload[]; currentPath: string }) {
-  const [slicers, setSlicers] = useState<Slicer[]>([]);
-  useEffect(() => {
-    loadSlicers().then(setSlicers, () => {});
-  }, []);
+  const slicers = useSlicers();
   const rows = details.profiles
     .map((profile, index) => ({ profile, index, file: downloads.find((d) => d.profileId === profile.id) }))
     .filter((row) => row.file);

@@ -17,7 +17,7 @@ import { onServerEvent, showMessage } from '../page';
 import { effectiveStatus, formatDuration, formatPrintDate, OUTCOME_LABELS, STATUS_LABELS, type PrintModel, type PrintStatus } from '../print/printStatus';
 import { isPreviewablePath } from '../preview/studio';
 import { useCan } from '../session';
-import { loadSlicers, type Slicer } from '../slicer';
+import { useSlicers } from '../slicer';
 import { navigate } from '../shell/routes';
 import { CategoryPlace } from './CategoriesPage';
 import { KitChecklist } from '../kits/KitChecklist';
@@ -366,7 +366,7 @@ export function ModelView({
   const [model, setModel] = useState<PageModel | null | undefined>(undefined);
   const [files, setFiles] = useState<FolderFile[]>([]);
   const [events, setEvents] = useState<PrintEvent[]>([]);
-  const [slicers, setSlicers] = useState<Slicer[]>([]);
+  const slicers = useSlicers();
   /** The model's site's details (its description, videos and PDF), when it came from one. */
   const [site, setSite] = useState<MakerWorldDetails | null>(null);
   /** The same with its downloads and which of its files are in the library (the Files list). */
@@ -417,7 +417,6 @@ export function ModelView({
     setSite(null);
     setSiteResult(null);
     void load();
-    loadSlicers().then(setSlicers, () => {});
     // Only the page's own box: the window's scroll is the library's place (grid/LibraryGrid.tsx), kept for going back.
     if (!compact) document.getElementById('jp-content')?.scrollTo(0, 0);
     let timer: ReturnType<typeof setTimeout> | null = null;

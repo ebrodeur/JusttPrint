@@ -14,7 +14,7 @@ import { render as renderMarkdown } from '../notes/markdown';
 import { onServerEvent, showMessage } from '../page';
 import { useCan } from '../session';
 import { navigate } from '../shell/routes';
-import { loadSlicers, offerSlicerSettings, sendToSlicer, type Slicer } from '../slicer';
+import { sendOrSetUp, useSlicers } from '../slicer';
 import { showCategory } from './CategoriesPage';
 import { ModelMediaSection } from '../media/ModelMediaSection';
 import { FileRow, type FolderFile } from './ModelPage';
@@ -152,7 +152,7 @@ function FolderNotes({ folder, onSaved }: { folder: Folder; onSaved: () => void 
 export function FolderPage({ path }: { path: string }) {
   const canEdit = useCan('editor');
   const [folder, setFolder] = useState<Folder | null | undefined>(undefined);
-  const [slicers, setSlicers] = useState<Slicer[]>([]);
+  const slicers = useSlicers();
   const [libraryRoots, setLibraryRoots] = useState<string[]>([]);
   useEffect(() => {
     void stlHomeDirectories()
@@ -167,7 +167,6 @@ export function FolderPage({ path }: { path: string }) {
   useEffect(() => {
     setFolder(undefined);
     load();
-    loadSlicers().then(setSlicers, () => {});
     document.getElementById('jp-content')?.scrollTo(0, 0);
     let timer: ReturnType<typeof setTimeout> | null = null;
     const soon = () => {
@@ -271,7 +270,7 @@ export function FolderPage({ path }: { path: string }) {
             variant="primary"
             id="jp-folder-slicer"
             title={slicers[0] ? `Open every file in ${slicers[0].name}` : 'Set up a slicer first'}
-            onClick={() => void (slicers[0] ? sendToSlicer(paths, slicers[0]) : offerSlicerSettings())}
+            onClick={() => void sendOrSetUp(paths, slicers[0])}
           >
             Open All in Slicer
           </Button>
