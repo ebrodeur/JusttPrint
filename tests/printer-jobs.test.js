@@ -258,6 +258,49 @@ test('camera: signs in with bblp and the access code, reads pictures in pieces, 
   assert.deepStrictEqual(camera.readFrames(Buffer.from([1, 0, 0])).frames, [], 'a part of a header waits');
 });
 
+test('camera, X1/X2/H2/P2 (fork): ffmpeg reads RTSPS on port 322; pictures in pieces; the access code stays hidden', async () => {
+  const { EventEmitter } = require('events');
+  const { PassThrough } = require('stream');
+  assert.deepStrictEqual(
+    ['X2D', 'Bambu Lab X1 Carbon', 'H2D', 'P2S', 'P1S', 'A1 mini', null].map((m) => camera.usesRtsp(m)),
+    [true, true, true, true, false, false, false]
+  );
+  let spawned = null;
+  const fakeSpawn = (cmd, args) => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.kill = () => setImmediate(() => child.emit('close', null));
+    spawned = { cmd, args };
+    // Like ffmpeg: pictures with some bytes around them, in pieces.
+    const out = Buffer.concat([Buffer.from([0x00, 0x01]), JPEG, JPEG]);
+    setTimeout(() => child.stdout.write(out.subarray(0, 7)), 5);
+    setTimeout(() => child.stdout.write(out.subarray(7)), 15);
+    return child;
+  };
+  const cams = camera.createCameras({
+    config: (id) => (id === 1 ? { host: '192.0.2.5', secret: 'ab:cd@12', model: 'X2D' } : null),
+    spawn: fakeSpawn,
+    ffmpeg: 'ffmpeg-test'
+  });
+  try {
+    const picture = await cams.frame(1, { waitMs: 3000 });
+    assert.ok(picture && picture.jpeg && picture.jpeg.equals(JPEG), `the picture: ${JSON.stringify(picture && picture.error)}`);
+    assert.strictEqual(spawned.cmd, 'ffmpeg-test');
+    assert.strictEqual(spawned.args[spawned.args.indexOf('-i') + 1], 'rtsps://bblp:ab%3Acd%4012@192.0.2.5:322/streaming/live/1');
+    assert.ok(spawned.args.includes('-rtsp_transport') && spawned.args.includes('mjpeg'));
+  } finally {
+    cams.stop();
+  }
+  const refused = camera.rtspError('[in#0] Error opening input: Server returned 401 Unauthorized rtsps://bblp:s3cret@h:322/streaming/live/1', 's3cret');
+  assert.match(refused, /refused the access code/);
+  const other = camera.rtspError('rtsps://bblp:s3cret@h:322/x: Invalid data found', 's3cret');
+  assert.ok(!other.includes('s3cret') && other.includes('***'), other);
+  const half = camera.splitJpegs(Buffer.concat([JPEG, JPEG.subarray(0, 3)]));
+  assert.strictEqual(half.frames.length, 1);
+  assert.strictEqual(half.rest.length, 3, 'a picture not yet whole waits');
+});
+
 (async () => {
   for (const [name, fn] of tests) {
     try {

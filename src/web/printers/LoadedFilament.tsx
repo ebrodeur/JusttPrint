@@ -17,26 +17,61 @@ import { useCan } from '../session';
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Every spool a printer holds, AMS slots first: [{ label, spool }]. */
-export function loadedSpools(loads: PrinterLoads | null | undefined): { label: string; spool: LoadedSpool | null }[] {
+type PrinterTray = { type: string | null; color: string | null };
+
+/**
+ * Every spool a printer holds, AMS slots first: [{ label, spool, tray }]. `tray` is what the
+ * printer says is in the slot (live when given, else what it last said), for slots without a
+ * spool chosen (fork).
+ */
+export function loadedSpools(
+  loads: PrinterLoads | null | undefined,
+  live?: PrinterLive | null
+): { label: string; spool: LoadedSpool | null; tray: PrinterTray | null }[] {
   if (!loads) return [];
+  const liveUnit = (liveId: number | null) => (live?.connected && liveId !== null ? live.ams.find((entry) => entry.id === liveId) || null : null);
   return [
-    ...loads.units.flatMap((unit) => unit.slots.map((slot) => ({ label: slot.label, spool: slot.spool }))),
-    ...(loads.direct ? [{ label: 'Holder', spool: loads.direct }] : [])
+    ...loads.units.flatMap((unit) =>
+      unit.slots.map((slot) => ({
+        label: slot.label,
+        spool: slot.spool,
+        tray: (live?.connected ? liveUnit(unit.live_id)?.trays[slot.slot_index] : null) || slot.printer_tray || null
+      }))
+    ),
+    ...(loads.direct || (live?.connected && live.external) ? [{ label: 'Holder', spool: loads.direct, tray: (live?.connected && live.external) || null }] : [])
   ];
 }
 
-/** The rings on a printer's tile: its slots, empty ones as empty rings. */
-export function LoadedStrip({ loads }: { loads: PrinterLoads | null | undefined }) {
-  const slots = loadedSpools(loads);
+/** Filament the printer reports in a slot, no spool chosen for it: a solid dot of its color (fork). */
+export function TrayDot({ color, size, label }: { color: string | null; size: number; label?: string }) {
+  return (
+    <span
+      className="jp-tray-dot"
+      style={{ width: size, height: size, background: color || '#9aa4b4' }}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    />
+  );
+}
+
+/** The rings on a printer's tile: its slots, filament the printer reports as a solid dot, empty ones as empty rings. */
+export function LoadedStrip({ loads, live }: { loads: PrinterLoads | null | undefined; live?: PrinterLive | null }) {
+  const slots = loadedSpools(loads, live);
   if (!slots.length) return null;
   return (
     <span className="jp-loaded-strip" aria-label="Loaded filament">
-      {slots.map(({ label, spool }) => (
+      {slots.map(({ label, spool, tray }) => (
         <span
           key={label}
           className="jp-loaded-strip__slot"
-          title={spool ? `${label}: ${spool.name}, ${formatWeight(spool.remaining)} left` : `${label}: empty`}
+          title={
+            spool
+              ? `${label}: ${spool.name}, ${formatWeight(spool.remaining)} left`
+              : tray
+                ? `${label}: ${tray.type || 'filament'} (the printer says; which spool?)`
+                : `${label}: empty`
+          }
         >
           {spool ? (
             <SpoolRing
@@ -46,6 +81,8 @@ export function LoadedStrip({ loads }: { loads: PrinterLoads | null | undefined 
               size={30}
               name={`${label}: ${spool.name}`}
             />
+          ) : tray ? (
+            <TrayDot color={tray.color} size={30} label={`${label}: ${tray.type || 'filament'}`} />
           ) : (
             <span className="jp-loaded-strip__empty" role="img" aria-label={`${label}: empty`} />
           )}
@@ -154,7 +191,7 @@ function Slot({
       {spool ? (
         <SpoolRing color={spool.color_hex || '#9aa4b4'} remaining={spool.remaining} capacity={spool.initial_weight} size={48} />
       ) : printerSays ? (
-        <span className="jp-loaded-slot__empty is-unmatched" style={{ borderColor: printerSays.color || undefined }} aria-hidden="true" />
+        <TrayDot color={printerSays.color} size={48} />
       ) : (
         <span className="jp-loaded-slot__empty" aria-hidden="true" />
       )}

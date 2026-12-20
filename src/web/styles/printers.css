@@ -385,11 +385,17 @@ button.jp-loaded-slot:focus-visible {
   font-weight: 700;
 }
 
-/* Bambu Lab live status (printers/LiveStatus.tsx). */
-.jp-loaded-slot__empty.is-unmatched {
-  border-style: solid;
-  border-width: 4px;
+/* Filament the printer reports, no spool chosen: a solid dot of its color (fork). The edge keeps
+   white and very light filament visible. */
+.jp-tray-dot {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid rgb(0 0 0 / 18%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%);
 }
+/* Bambu Lab live status (printers/LiveStatus.tsx). */
 .jp-loaded-slot__printer {
   font-size: var(--jp-text-small);
   color: var(--jp-text-3);
@@ -471,6 +477,10 @@ button.jp-loaded-slot:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* No picture yet: the message alone, not a broken image beside it (fork). */
+.jp-camera__img[hidden] {
+  display: none;
 }
 .jp-camera__wait {
   margin: 0;

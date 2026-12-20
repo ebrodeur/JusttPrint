@@ -35,8 +35,9 @@ RUN npm run build:web
 # --- Runtime ---
 FROM node:22-trixie-slim
 
+# ffmpeg (fork: ebrodeur/JusttPrint): the camera of X1, X2, H2 and P2 printers (server/bambu-camera.js).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium fonts-liberation ca-certificates \
+    && apt-get install -y --no-install-recommends chromium fonts-liberation ca-certificates ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -67,7 +67,10 @@ const PUBLIC_PATHS = new Set([
   '/assets/pwa-icon-512.png',
   '/assets/pwa-maskable-192.png',
   '/assets/pwa-maskable-512.png',
-  '/assets/apple-touch-icon.png'
+  '/assets/apple-touch-icon.png',
+  // The home screen icon where iPhones look for it on their own (http.js; fork).
+  '/apple-touch-icon.png',
+  '/apple-touch-icon-precomposed.png'
 ]);
 
 function randomSecret(bytes = 32) {
@@ -236,6 +239,9 @@ function authPageHtml(title, inner, action = '/api/auth/login') {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <link rel="icon" href="/assets/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="JusttPrint">
 <style>${AUTH_PAGE_STYLE}</style>
 </head>
 <body>

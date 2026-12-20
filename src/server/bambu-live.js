@@ -416,7 +416,7 @@ function createLive(deps) {
     try {
       rows = db
         .prepare(
-          "SELECT id, serial_number, api_url, api_secret FROM printers WHERE connection_type = 'bambu' AND serial_number IS NOT NULL AND api_url IS NOT NULL AND api_secret IS NOT NULL"
+          "SELECT id, serial_number, api_url, api_secret, model FROM printers WHERE connection_type = 'bambu' AND serial_number IS NOT NULL AND api_url IS NOT NULL AND api_secret IS NOT NULL"
         )
         .all();
     } catch (_) {
@@ -430,7 +430,14 @@ function createLive(deps) {
           .trim()
           .toUpperCase();
         if (!address || !serial || !/^[A-Za-z0-9_-]+$/.test(serial)) return null;
-        return { printerId: row.id, host: address.host, port: address.port, serial, secret: String(row.api_secret) };
+        return {
+          printerId: row.id,
+          host: address.host,
+          port: address.port,
+          serial,
+          secret: String(row.api_secret),
+          model: row.model ? String(row.model) : null
+        };
       })
       .filter(Boolean);
   }
@@ -487,7 +494,7 @@ function createLive(deps) {
   /** The address and access code of a followed printer, for its camera (bambu-camera.js). */
   function cameraConfig(printerId) {
     const entry = entries.get(Number(printerId));
-    return entry ? { host: entry.config.host, secret: entry.config.secret } : null;
+    return entry ? { host: entry.config.host, secret: entry.config.secret, model: entry.config.model || null } : null;
   }
 
   /**

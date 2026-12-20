@@ -3,8 +3,12 @@
 /**
  * The camera of a Bambu Lab P1 or A1 printer over the LAN: TLS on port 6000, signed in with bblp
  * and the access code; the printer then sends JPEG pictures, about one a second, each after a
- * 16-byte header whose first four bytes (little-endian) are its length. (The X1 and H2 stream
- * RTSP on port 322 instead; that is not read here.)
+ * 16-byte header whose first four bytes (little-endian) are its length.
+ *
+ * The X1, X2, H2 and P2 stream H.264 video over RTSPS on port 322 instead (fork): ffmpeg reads it
+ * (rtsps://bblp:<access code>@printer:322/streaming/live/1) and writes JPEG pictures, two a second.
+ * (A plain-RTSP proxy in between does not work: the X2D redirects plain RTSP to RTSPS.) Some
+ * printers take only one camera viewer at a time.
  *
  * A camera is opened only while someone looks: each picture asked for keeps it open for
  * IDLE_MS, then it closes. Browsers get the latest picture at GET /api/printers/:id/camera.
@@ -12,8 +16,52 @@
 
 const tls = require('tls');
 const net = require('net');
+const { spawn } = require('child_process');
 
 const PORT = 6000;
+const RTSP_PORT = 322;
+/** Pictures a second ffmpeg writes from the RTSP video. */
+const RTSP_FPS = 2;
+const OFF = 'the camera is off: turn on LAN Mode Liveview on the printer';
+
+/** Printers that stream RTSP on port 322 (by model: X1C, X1E, X2D, H2D, H2S, P2S…). */
+function usesRtsp(model) {
+  const name = String(model || '')
+    .replace(/^\s*bambu\s*lab\s*/i, '')
+    .trim();
+  return /^(X1|X2|H2|P2)/i.test(name);
+}
+
+/** Whole JPEG pictures (FF D8 … FF D9) in what ffmpeg wrote, and what is left for next time. */
+function splitJpegs(buffer) {
+  const frames = [];
+  let offset = 0;
+  for (;;) {
+    const start = buffer.indexOf(Buffer.from([0xff, 0xd8]), offset);
+    if (start < 0) return { frames, rest: Buffer.alloc(0) };
+    const end = buffer.indexOf(Buffer.from([0xff, 0xd9]), start + 2);
+    if (end < 0) {
+      const rest = buffer.subarray(start);
+      if (rest.length > MAX_FRAME) throw new Error('the camera sent something that is not a picture');
+      return { frames, rest };
+    }
+    frames.push(Buffer.from(buffer.subarray(start, end + 2)));
+    offset = end + 2;
+  }
+}
+
+/** Why ffmpeg stopped, in words, never with the access code. */
+function rtspError(stderr, secret) {
+  const text = String(stderr || '')
+    .split(String(secret || '\u0000'))
+    .join('***')
+    .split(encodeURIComponent(String(secret || '\u0000')))
+    .join('***');
+  if (/401|unauthorized/i.test(text)) return 'the camera refused the access code: check it on the printer';
+  if (/connection refused/i.test(text)) return OFF;
+  const last = text.trim().split('\n').pop();
+  return last ? `the camera stream stopped: ${last.replace(/^\[[^\]]*\]\s*/, '').slice(0, 200)}` : 'the camera stream stopped';
+}
 const IDLE_MS = 20 * 1000;
 const RETRY_MS = 5000;
 const MAX_FRAME = 4 * 1024 * 1024;
@@ -47,16 +95,119 @@ function readFrames(buffer) {
 /**
  * The cameras. `config(printerId)` answers { host, secret } for a Bambu printer followed live, or
  * null. Tests give `connect` (and `port`, `secure`).
- * @param {{ config: (printerId: number) => { host: string, secret: string } | null, connect?: (options: any) => any, port?: number, secure?: boolean, now?: () => number }} deps
+ * Tests also give `spawn`, `ffmpeg` and `rtspPort` for the RTSPS cameras (fork).
+ * @param {{ config: (printerId: number) => { host: string, secret: string, model?: string | null, rtsp?: boolean } | null, connect?: (options: any) => any, port?: number, secure?: boolean, now?: () => number, spawn?: typeof spawn, ffmpeg?: string, rtspPort?: number }} deps
  */
 function createCameras(deps) {
   const now = deps.now || Date.now;
   // JUSTTPRINT_BAMBU_CAMERA_PORT: another port, for the end-to-end checks' fake printer.
   const port = deps.port || Number(process.env.JUSTTPRINT_BAMBU_CAMERA_PORT) || PORT;
+  const rtspPort = deps.rtspPort || Number(process.env.JUSTTPRINT_BAMBU_RTSP_PORT) || RTSP_PORT;
+  const ffmpeg = deps.ffmpeg || process.env.JUSTTPRINT_FFMPEG || 'ffmpeg';
+  const spawnImpl = deps.spawn || spawn;
   /** @type {Map<number, any>} */
   const cameras = new Map();
 
+  /** A new picture came. */
+  function got(camera, jpeg) {
+    camera.frame = jpeg;
+    camera.frameAt = now();
+    camera.error = null;
+    for (const waiter of camera.waiters.splice(0)) waiter(camera.frame);
+  }
+
+  /** The connection (`handle`) ended: try again while someone still looks. */
+  function ended(camera, handle) {
+    if (camera.socket !== handle) return;
+    camera.socket = null;
+    if (!camera.frame && !camera.error) camera.error = 'the camera closed the connection: turn on LAN Mode Liveview on the printer, and check the access code';
+    if (camera.wantedUntil > now() && !camera.stopped) {
+      camera.retry = setTimeout(() => {
+        camera.retry = null;
+        if (camera.wantedUntil > now() && !camera.stopped) open(camera);
+      }, RETRY_MS);
+      camera.retry.unref?.();
+    }
+  }
+
+  /** X1, X2, H2, P2: ffmpeg reads the RTSPS video and writes JPEG pictures (fork). */
+  function openRtsp(camera) {
+    const { host, secret } = camera.config;
+    /** @type {any} */
+    let child = null;
+    let done = false;
+    /** @type {ReturnType<typeof setInterval> | null} */
+    let watchdog = null;
+    const handle = {
+      destroy() {
+        if (done) return;
+        done = true;
+        if (watchdog) clearInterval(watchdog);
+        if (child) child.kill('SIGKILL');
+      }
+    };
+    const finish = () => {
+      handle.destroy();
+      ended(camera, handle);
+    };
+    camera.socket = handle;
+    const where = String(host).includes(':') ? `[${host}]` : host;
+    const url = `rtsps://bblp:${encodeURIComponent(secret)}@${where}:${rtspPort}/streaming/live/1`;
+    const args = ['-hide_banner', '-nostdin', '-loglevel', 'error', '-rtsp_transport', 'tcp', '-timeout', '20000000', '-i', url];
+    args.push('-an', '-vf', 'scale=1280:-2', '-r', String(RTSP_FPS), '-f', 'mjpeg', '-q:v', '5', 'pipe:1');
+    try {
+      child = spawnImpl(ffmpeg, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (error) {
+      camera.error = error.message;
+      finish();
+      return;
+    }
+    let buffer = Buffer.alloc(0);
+    let stderr = '';
+    let lastFrameAt = now();
+    // No picture for 30 seconds: start again.
+    const timer = setInterval(() => {
+      if (now() - lastFrameAt > 30000) {
+        if (!camera.error) camera.error = 'the camera did not send a picture';
+        finish();
+      }
+    }, 5000);
+    timer.unref?.();
+    watchdog = timer;
+    child.on('error', (error) => {
+      camera.error = error.code === 'ENOENT' ? 'JusttPrint cannot show this camera: ffmpeg is not installed' : error.message;
+      finish();
+    });
+    child.stdout.on('data', (chunk) => {
+      buffer = buffer.length ? Buffer.concat([buffer, chunk]) : chunk;
+      let read;
+      try {
+        read = splitJpegs(buffer);
+      } catch (error) {
+        camera.error = error.message;
+        finish();
+        return;
+      }
+      buffer = Buffer.from(read.rest);
+      if (read.frames.length) {
+        lastFrameAt = now();
+        got(camera, read.frames[read.frames.length - 1]);
+      }
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr = (stderr + chunk).slice(-4000);
+    });
+    child.on('close', () => {
+      if (!done && (stderr.trim() || !camera.error)) camera.error = rtspError(stderr, secret);
+      finish();
+    });
+  }
+
   function open(camera) {
+    if (camera.config.rtsp) {
+      openRtsp(camera);
+      return;
+    }
     const { host, secret } = camera.config;
     const options = { host, port, rejectUnauthorized: false };
     const socket = deps.connect ? deps.connect(options) : deps.secure === false ? net.connect(options) : tls.connect(options);
@@ -76,28 +227,13 @@ function createCameras(deps) {
       buffer = Buffer.from(read.rest);
       if (read.frames.length) {
         socket.setTimeout(30000);
-        camera.frame = read.frames[read.frames.length - 1];
-        camera.frameAt = now();
-        camera.error = null;
-        for (const waiter of camera.waiters.splice(0)) waiter(camera.frame);
+        got(camera, read.frames[read.frames.length - 1]);
       }
     });
     socket.on('error', (error) => {
-      camera.error = error.code === 'ECONNREFUSED' ? 'the camera is off: turn on LAN Mode Liveview on the printer' : error.message;
+      camera.error = error.code === 'ECONNREFUSED' ? OFF : error.message;
     });
-    socket.on('close', () => {
-      if (camera.socket !== socket) return;
-      camera.socket = null;
-      if (!camera.frame && !camera.error)
-        camera.error = 'the camera closed the connection: turn on LAN Mode Liveview on the printer, and check the access code';
-      if (camera.wantedUntil > now() && !camera.stopped) {
-        camera.retry = setTimeout(() => {
-          camera.retry = null;
-          if (camera.wantedUntil > now() && !camera.stopped) open(camera);
-        }, RETRY_MS);
-        camera.retry.unref?.();
-      }
-    });
+    socket.on('close', () => ended(camera, socket));
   }
 
   function close(camera) {
@@ -111,9 +247,10 @@ function createCameras(deps) {
   }
 
   function cameraFor(printerId) {
-    const config = deps.config(printerId);
-    if (!config) return null;
-    const key = `${config.host}|${config.secret}`;
+    const found = deps.config(printerId);
+    if (!found) return null;
+    const config = { ...found, rtsp: found.rtsp ?? usesRtsp(found.model) };
+    const key = `${config.host}|${config.secret}|${config.rtsp ? 'rtsp' : 'jpeg'}`;
     let camera = cameras.get(printerId);
     if (camera && camera.key !== key) {
       close(camera);
@@ -226,4 +363,4 @@ function registerCameraRoutes(app) {
   });
 }
 
-module.exports = { authPacket, readFrames, createCameras, shared, stop, registerCameraRoutes, PORT };
+module.exports = { authPacket, readFrames, splitJpegs, usesRtsp, rtspError, createCameras, shared, stop, registerCameraRoutes, PORT, RTSP_PORT };

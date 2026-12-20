@@ -93,7 +93,7 @@ function PrinterCard({
               <span className="jp-badge">{CONNECTION_LABELS[printer.connection_type]}</span>
             )}
           </span>
-          <LoadedStrip loads={loads} />
+          <LoadedStrip loads={loads} live={live} />
         </span>
         <span className="jp-printer-card__side">
           <LiveBadge live={live} />

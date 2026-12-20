@@ -229,6 +229,10 @@ function startHttpServer(port = 5000, localhostOnly = false, options = {}) {
   for (const name of ['favicon.ico', '3d.png']) {
     expressApp.get(`/${name}`, (req, res) => res.sendFile(path.join(appDir, 'assets', name)));
   }
+  // iPhones and iPads look for the home screen icon at these two addresses too (fork).
+  for (const name of ['apple-touch-icon.png', 'apple-touch-icon-precomposed.png']) {
+    expressApp.get(`/${name}`, (req, res) => res.sendFile(path.join(appDir, 'assets', 'apple-touch-icon.png')));
+  }
 
   // The web app's files, only from the web folders (server-paths.js STATIC_FOLDERS). sendFile sets
   // the content types; these add the ones it lacks and keep the browser from caching code between updates.
