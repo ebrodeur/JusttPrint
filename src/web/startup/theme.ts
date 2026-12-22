@@ -1,11 +1,26 @@
 /**
  * The UI's color scheme: light, dark or the system's, saved as uiColorScheme under Settings → Theme,
  * each person their own. The accent is coral in both (tokens.css); the accent themes of 9.x
- * (uiTheme) are gone.
+ * (uiTheme) are gone. A color theme (COLOR_THEMES, styles/color-themes.css) is saved in the same
+ * setting: it is light or dark by design and recolors the tokens on top of that scheme.
  */
 
 export type ColorScheme = 'dark' | 'light';
-export type ColorSchemePreference = ColorScheme | 'system';
+
+/** Color themes: each one's name, the scheme it builds on and its --jp-bg (the browser toolbar). */
+export const COLOR_THEMES = {
+  'print-farm': { label: 'Print Farm', scheme: 'dark', background: '#141414' },
+  blueprint: { label: 'Blueprint', scheme: 'dark', background: '#0b1626' },
+  'neon-night': { label: 'Neon Night', scheme: 'dark', background: '#0f0d17' },
+  workshop: { label: 'Workshop', scheme: 'light', background: '#f4efe6' },
+  nordic: { label: 'Nordic', scheme: 'light', background: '#eceff4' },
+  forest: { label: 'Forest', scheme: 'light', background: '#eef2ee' }
+} as const satisfies Record<string, { label: string; scheme: ColorScheme; background: string }>;
+export type ColorThemeId = keyof typeof COLOR_THEMES;
+
+export type ColorSchemePreference = ColorScheme | 'system' | ColorThemeId;
+
+const isColorTheme = (value: unknown): value is ColorThemeId => typeof value === 'string' && Object.hasOwn(COLOR_THEMES, value);
 
 /** Where the page remembers the scheme, so color-scheme.js can set it before the first paint. */
 export const SCHEME_STORAGE_KEY = 'jp-color-scheme';
@@ -15,12 +30,13 @@ export const SCHEME_BACKGROUNDS: Record<ColorScheme, string> = { light: '#eef1f5
 
 /** A saved preference, cleaned up: anything unknown is light (Bento is light first). */
 export function schemePreference(value: unknown): ColorSchemePreference {
-  return value === 'dark' || value === 'system' ? value : 'light';
+  return value === 'dark' || value === 'system' || isColorTheme(value) ? value : 'light';
 }
 
-/** The scheme a preference gives now: 'system' follows the computer's setting. */
+/** The scheme a preference gives now: 'system' follows the computer's setting; a color theme has its own. */
 export function resolveScheme(preference: ColorSchemePreference, systemPrefersLight: boolean): ColorScheme {
   if (preference === 'system') return systemPrefersLight ? 'light' : 'dark';
+  if (isColorTheme(preference)) return COLOR_THEMES[preference].scheme;
   return preference;
 }
 
@@ -37,9 +53,13 @@ export function currentScheme(): ColorScheme {
 export function applyColorScheme(value: unknown) {
   currentPreference = schemePreference(value);
   const scheme = resolveScheme(currentPreference, systemPrefersLight());
-  document.documentElement.dataset.colorScheme = scheme;
+  const root = document.documentElement;
+  root.dataset.colorScheme = scheme;
+  if (isColorTheme(currentPreference)) root.dataset.colorTheme = currentPreference;
+  else delete root.dataset.colorTheme;
   // The browser's toolbar and the phone's status bar match the page.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', SCHEME_BACKGROUNDS[scheme]);
+  const background = isColorTheme(currentPreference) ? COLOR_THEMES[currentPreference].background : SCHEME_BACKGROUNDS[scheme];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
   try {
     localStorage.setItem(SCHEME_STORAGE_KEY, currentPreference);
   } catch {

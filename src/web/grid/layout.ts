@@ -4,6 +4,8 @@
  * cell goes.
  */
 
+import type { Density } from '../startup/density';
+
 export type GridView = 'detailed' | 'preview' | 'list';
 export type PreviewTileSize = 's' | 'm' | 'l';
 
@@ -315,6 +317,8 @@ export interface ViewOptions {
   /** The grid's inner width in pixels. */
   width: number;
   previewSize: PreviewTileSize;
+  /** Compact density (Settings → Theme): smaller cards, so more fit. Comfortable when left out. */
+  density?: Density;
 }
 
 export interface ViewMetrics {
@@ -341,13 +345,17 @@ export interface ViewMetrics {
 export const CARD = { minWidth: 200, gap: 16, padding: 24, paddingTop: 4, footer: 96, previewRatio: 0.75 };
 /** Narrow grids (phones): smaller cards and spacing, so two fit side by side (spec §36). */
 export const CARD_COMPACT = { width: 640, minWidth: 150, gap: 12, padding: 12 };
+/** Compact density: smaller cards with a shorter footer (styles/density.css shrinks its text). */
+export const CARD_DENSE = { minWidth: 150, gap: 10, padding: 14, footer: 66 };
+/** Compact density on a phone: three cards side by side. */
+export const CARD_DENSE_NARROW = { minWidth: 104, gap: 8, padding: 10 };
 
 /** Preview height of a card of the given width. */
 export const cardPreviewHeight = (cellWidth: number) => Math.round(cellWidth * CARD.previewRatio);
 const LIST_ROW = { height: 52, gap: 4, headerOffset: 40 };
 
 /** Columns, cell sizes and spacing for a view at a width. */
-export function viewMetrics({ view, width, previewSize }: ViewOptions): ViewMetrics {
+export function viewMetrics({ view, width, previewSize, density }: ViewOptions): ViewMetrics {
   if (view === 'list') {
     const row = LIST_ROW;
     return {
@@ -382,12 +390,13 @@ export function viewMetrics({ view, width, previewSize }: ViewOptions): ViewMetr
       headerOffset: 0
     };
   }
-  const compact = width > 0 && width < CARD_COMPACT.width;
-  const { minWidth, gap, padding } = compact ? CARD_COMPACT : CARD;
+  const narrow = width > 0 && width < CARD_COMPACT.width;
+  const dense = density === 'compact';
+  const { minWidth, gap, padding } = dense ? (narrow ? CARD_DENSE_NARROW : CARD_DENSE) : narrow ? CARD_COMPACT : CARD;
   const available = Math.max(0, width - padding * 2);
   const columns = Math.max(1, Math.floor((available + gap) / (minWidth + gap)));
   const cellWidth = Math.max(1, Math.floor((available - gap * (columns - 1)) / columns));
-  const cellHeight = cardPreviewHeight(cellWidth) + CARD.footer;
+  const cellHeight = cardPreviewHeight(cellWidth) + (dense ? CARD_DENSE.footer : CARD.footer);
   return {
     columns,
     cellWidth,

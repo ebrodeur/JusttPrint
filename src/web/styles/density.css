@@ -1,0 +1,193 @@
+/*
+ * Compact density (Settings → Theme → Layout density, startup/density.ts): the same theme with
+ * smaller type, spacing and controls, so more fits on a screen. The grid's smaller cards come from
+ * grid/layout.ts (CARD_DENSE); the rules here size what is inside them. Imported last, after
+ * responsive.css, so it also applies on phones.
+ */
+:root[data-density='compact'] {
+  --jp-sidebar-width: 212px;
+  --jp-control-height: 30px;
+  --jp-control-height-lg: 36px;
+  --jp-text-display: 30px;
+  --jp-text-page: 22px;
+  --jp-text-section: 18px;
+  --jp-text-title: 13px;
+  --jp-text-ui: 13px;
+  --jp-text-meta: 12px;
+  --jp-text-small: 11px;
+  --jp-text-badge: 10px;
+  --jp-space-3: 8px;
+  --jp-space-4: 12px;
+  --jp-space-5: 14px;
+  --jp-space-6: 16px;
+  --jp-space-8: 22px;
+}
+:root[data-density='compact'] body {
+  font-size: 13px;
+}
+
+/* Model cards: a shorter footer (CARD_DENSE.footer) with one line each for title and designer. */
+:root[data-density='compact'] .file-grid .file-item.jp-model-card {
+  border-radius: var(--jp-radius-md);
+}
+:root[data-density='compact'] .jp-model-card__body {
+  gap: 0;
+  padding: 5px 8px 6px;
+}
+:root[data-density='compact'] .file-grid .jp-model-card .file-name.jp-model-card__title {
+  font-size: 12.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root[data-density='compact'] .file-grid .jp-model-card .jp-model-card__byline {
+  min-height: 0;
+  font-size: 11px;
+  line-height: 1.3;
+}
+:root[data-density='compact'] .jp-model-card__badges {
+  gap: 4px;
+  padding-top: 3px;
+}
+:root[data-density='compact'] .jp-badge,
+:root[data-density='compact'] .file-grid .jp-model-card .jp-model-card__badges .jp-badge {
+  height: 17px;
+  padding: 0 6px;
+}
+:root[data-density='compact'] .file-grid .jp-model-card .jp-model-card__rating .model-star {
+  font-size: 11px;
+}
+
+/* Library header: short buttons and tabs, categories as a row of chips. */
+:root[data-density='compact'] .jp-library-header__title {
+  font-size: 22px;
+}
+:root[data-density='compact'] .jp-btn {
+  min-height: 30px;
+  height: 30px;
+  padding-inline: 10px;
+  font-size: 12.5px;
+}
+:root[data-density='compact'] .jp-tab {
+  height: 32px;
+  font-size: 13px;
+}
+:root[data-density='compact'] .jp-categories__row {
+  gap: 6px;
+}
+:root[data-density='compact'] .jp-category {
+  flex-direction: row;
+  gap: 6px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 10px 3px 4px;
+}
+:root[data-density='compact'] .jp-category__icon {
+  width: 22px;
+  height: 22px;
+}
+:root[data-density='compact'] .jp-category__icon svg,
+:root[data-density='compact'] .jp-category__icon img {
+  width: 14px;
+  height: 14px;
+}
+:root[data-density='compact'] .jp-banner {
+  min-height: 0;
+  padding-block: 4px;
+  font-size: 12.5px;
+}
+
+/* Sidebar rows. */
+:root[data-density='compact'] .jp-nav__row {
+  min-height: 36px;
+  font-size: 13px;
+}
+:root[data-density='compact'] .jp-nav__subrow {
+  min-height: 30px;
+  font-size: 12.5px;
+}
+
+/* Home: shorter rows and tighter tiles. */
+:root[data-density='compact'] .jp-bento {
+  grid-auto-rows: minmax(150px, auto);
+  gap: 12px;
+}
+:root[data-density='compact'] .jp-tile {
+  padding: 14px 16px;
+}
+
+@media (max-width: 900px) {
+  /* Your Models: the four counts in one row, without the newest model's picture. */
+  :root[data-density='compact'] .jp-home-library .jp-hero__figure {
+    display: none;
+  }
+  :root[data-density='compact'] .jp-home-library__stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  :root[data-density='compact'] .jp-stat {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 0;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  :root[data-density='compact'] .jp-stat__text {
+    align-items: center;
+    text-align: center;
+  }
+  :root[data-density='compact'] .jp-stat__icon {
+    width: 26px;
+    height: 26px;
+  }
+  :root[data-density='compact'] .jp-stat__icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  :root[data-density='compact'] .jp-stat__value {
+    font-size: 20px;
+    line-height: 1.1;
+  }
+  :root[data-density='compact'] .jp-stat__label {
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  /* New in your library: four pictures across. */
+  :root[data-density='compact'] .jp-home-new__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  :root[data-density='compact'] .jp-home-new__picture {
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: var(--jp-radius-md);
+  }
+  :root[data-density='compact'] .jp-home-new__name {
+    font-size: 11px;
+  }
+  /* Three cards across leave no room for View: tapping the card opens it; the … menu stays. */
+  :root[data-density='compact'] .file-grid .jp-model-card .jp-model-card__view {
+    display: none;
+  }
+  /* The "not organized" icon badge: the narrow card keeps the file type and New. */
+  :root[data-density='compact'] .file-grid .jp-model-card .jp-model-card__flag--icon {
+    display: none;
+  }
+  :root[data-density='compact'] .file-grid .jp-model-card .jp-model-card__action {
+    width: 28px;
+    height: 28px;
+  }
+  :root[data-density='compact'] .file-grid .jp-model-card .jp-model-card__rating .model-star {
+    padding: 2px 1px;
+  }
+  /* Touch targets stay at least 34 px. */
+  :root[data-density='compact'] .jp-tab,
+  :root[data-density='compact'] .jp-btn {
+    height: 34px;
+    min-height: 34px;
+  }
+}

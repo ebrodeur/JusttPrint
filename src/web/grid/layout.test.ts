@@ -9,6 +9,7 @@ import {
   viewMetrics,
   visibleRows,
   CARD,
+  CARD_DENSE,
   cardPreviewHeight,
   type DisplayRecord,
   type GridModel,
@@ -96,6 +97,19 @@ describe('layout', () => {
     const phone = viewMetrics({ view: 'detailed', width: 390, previewSize: 'm' });
     expect([phone.columns, phone.cellWidth, phone.paddingHorizontal]).toEqual([2, Math.floor((390 - 24 - 12) / 2), 12]);
     expect(viewMetrics({ view: 'preview', width: 390, previewSize: 'm' }).columns).toBe(3);
+  });
+
+  it('fits more, smaller cards at compact density, on the desktop and on a phone', () => {
+    const width = 1536 - 220 - 360;
+    const compact = viewMetrics({ view: 'detailed', width, previewSize: 'm', density: 'compact' });
+    expect(compact.columns).toBe(Math.floor((width - 28 + 10) / (150 + 10)));
+    expect(compact.columns).toBeGreaterThan(viewMetrics({ view: 'detailed', width, previewSize: 'm' }).columns);
+    expect(compact.cellHeight).toBe(cardPreviewHeight(compact.cellWidth) + CARD_DENSE.footer);
+    expect(viewMetrics({ view: 'detailed', width: 390, previewSize: 'm', density: 'compact' }).columns).toBe(3);
+    // The preview wall and the list keep their own sizes.
+    expect(viewMetrics({ view: 'preview', width: 1000, previewSize: 'm', density: 'compact' })).toEqual(
+      viewMetrics({ view: 'preview', width: 1000, previewSize: 'm' })
+    );
   });
 
   it('scales preview tiles to fill the width with a fixed column count', () => {

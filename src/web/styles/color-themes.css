@@ -1,0 +1,234 @@
+/*
+ * Color themes (Settings → Appearance → Theme → Color scheme; COLOR_THEMES in startup/theme.ts).
+ * Each recolors the tokens of the scheme it builds on: data-color-scheme is set to that scheme too,
+ * so the status colors, shadows and tints of light or dark still apply. Imported after tokens.css.
+ * contrast.test.ts checks each one like the two schemes.
+ */
+
+/* Print Farm: Dark charcoal with printer green, close to Bambuddy and Bambu Studio. Built on dark. */
+:root[data-color-theme='print-farm'] {
+  --jp-bg: #141414;
+  --jp-bg-2: #0e0e0e;
+  --jp-sidebar: #1b1b1b;
+  --jp-rail: #1b1b1b;
+  --jp-rail-2: #262626;
+  --jp-rail-border: #333333;
+  --jp-rail-text: #ffffff;
+  --jp-rail-text-2: #c4c4c4;
+  --jp-surface-1: #1f1f1f;
+  --jp-surface-2: #272727;
+  --jp-surface-hover: #303030;
+  --jp-preview-bg: #2a2a2a;
+  --jp-border: #2e2e2e;
+  --jp-border-strong: #3d3d3d;
+  --jp-text: #f2f2f2;
+  --jp-text-2: #cfcfcf;
+  --jp-text-3: #a3a3a3;
+  --jp-ink-tile: #0b0b0b;
+  --jp-ink-tile-2: #1f1f1f;
+  --jp-on-ink: #ffffff;
+  --jp-on-ink-2: #c9c9c9;
+  --jp-accent: #00ae42;
+  --jp-accent-hover: #12c254;
+  --jp-accent-soft: #12301d;
+  --jp-accent-border: rgba(0, 174, 66, 0.5);
+  --jp-accent-text: #3fd27a;
+  --jp-accent-text-hover: #7fe3a6;
+  --jp-accent-strong-text: #7fe3a6;
+  --jp-accent-tint: #7fd6a0;
+  --jp-on-accent: #0b0b0b;
+  --jp-ring-track: #303030;
+  --jp-accent-rgb: 0, 174, 66;
+  --jp-bg-rgb: 20, 20, 20;
+  --jp-surface-1-rgb: 31, 31, 31;
+}
+
+/* Blueprint: Deep navy with drafting cyan. Built on dark. */
+:root[data-color-theme='blueprint'] {
+  --jp-bg: #0b1626;
+  --jp-bg-2: #08111e;
+  --jp-sidebar: #0f1d31;
+  --jp-rail: #0f1d31;
+  --jp-rail-2: #182941;
+  --jp-rail-border: #23385a;
+  --jp-rail-text: #ffffff;
+  --jp-rail-text-2: #b9c8de;
+  --jp-surface-1: #112136;
+  --jp-surface-2: #172a44;
+  --jp-surface-hover: #1e3453;
+  --jp-preview-bg: #18294a;
+  --jp-border: #1f3352;
+  --jp-border-strong: #2b4468;
+  --jp-text: #e8f0fb;
+  --jp-text-2: #bccbe0;
+  --jp-text-3: #8fa3bf;
+  --jp-ink-tile: #071020;
+  --jp-ink-tile-2: #132640;
+  --jp-on-ink: #ffffff;
+  --jp-on-ink-2: #b9c8de;
+  --jp-accent: #38bdf8;
+  --jp-accent-hover: #5ccafa;
+  --jp-accent-soft: #0f3149;
+  --jp-accent-border: rgba(56, 189, 248, 0.5);
+  --jp-accent-text: #6fd0fb;
+  --jp-accent-text-hover: #a5e2fd;
+  --jp-accent-strong-text: #a5e2fd;
+  --jp-accent-tint: #8fd9fb;
+  --jp-on-accent: #071020;
+  --jp-ring-track: #1e3453;
+  --jp-accent-rgb: 56, 189, 248;
+  --jp-bg-rgb: 11, 22, 38;
+  --jp-surface-1-rgb: 17, 33, 54;
+}
+
+/* Neon Night: Near-black with violet and a hint of magenta. Built on dark. */
+:root[data-color-theme='neon-night'] {
+  --jp-bg: #0f0d17;
+  --jp-bg-2: #0a0910;
+  --jp-sidebar: #15121f;
+  --jp-rail: #15121f;
+  --jp-rail-2: #211c31;
+  --jp-rail-border: #2e2743;
+  --jp-rail-text: #ffffff;
+  --jp-rail-text-2: #c9c2dd;
+  --jp-surface-1: #18152a;
+  --jp-surface-2: #201b34;
+  --jp-surface-hover: #2a2442;
+  --jp-preview-bg: #221d36;
+  --jp-border: #2a2440;
+  --jp-border-strong: #3a3256;
+  --jp-text: #f1eefa;
+  --jp-text-2: #cbc4de;
+  --jp-text-3: #a097b9;
+  --jp-ink-tile: #09070f;
+  --jp-ink-tile-2: #1c1830;
+  --jp-on-ink: #ffffff;
+  --jp-on-ink-2: #c9c2dd;
+  --jp-accent: #a78bfa;
+  --jp-accent-hover: #b9a2fb;
+  --jp-accent-soft: #2a2147;
+  --jp-accent-border: rgba(167, 139, 250, 0.5);
+  --jp-accent-text: #c4b1fc;
+  --jp-accent-text-hover: #ddd0fd;
+  --jp-accent-strong-text: #ddd0fd;
+  --jp-accent-tint: #c9b8fc;
+  --jp-on-accent: #0f0d17;
+  --jp-ring-track: #2a2442;
+  --jp-accent-rgb: 167, 139, 250;
+  --jp-bg-rgb: 15, 13, 23;
+  --jp-surface-1-rgb: 24, 21, 42;
+}
+
+/* Workshop: Warm paper and amber, like a sketchbook on the bench. Built on light. */
+:root[data-color-theme='workshop'] {
+  --jp-bg: #f4efe6;
+  --jp-bg-2: #ece5d8;
+  --jp-sidebar: #fbf8f2;
+  --jp-rail: #2b2620;
+  --jp-rail-2: #3a332b;
+  --jp-rail-border: #4a4238;
+  --jp-rail-text: #ffffff;
+  --jp-rail-text-2: #d9cfc0;
+  --jp-surface-1: #fffdf8;
+  --jp-surface-2: #f7f2e9;
+  --jp-surface-hover: #ebe3d4;
+  --jp-preview-bg: #ebe3d4;
+  --jp-border: #e3d9c8;
+  --jp-border-strong: #d4c8b3;
+  --jp-text: #2b2620;
+  --jp-text-2: #4b4237;
+  --jp-text-3: #6b5f50;
+  --jp-ink-tile: #2b2620;
+  --jp-ink-tile-2: #3a332b;
+  --jp-on-ink: #ffffff;
+  --jp-on-ink-2: #d9cfc0;
+  --jp-accent: #d07a25;
+  --jp-accent-hover: #d98a3a;
+  --jp-accent-soft: #fbe8d3;
+  --jp-accent-border: rgba(208, 122, 37, 0.5);
+  --jp-accent-text: #9a5310;
+  --jp-accent-text-hover: #7a410b;
+  --jp-accent-strong-text: #7a410b;
+  --jp-accent-tint: #efbd8a;
+  --jp-on-accent: #2b2620;
+  --jp-ring-track: #f4efe6;
+  --jp-accent-rgb: 208, 122, 37;
+  --jp-bg-rgb: 244, 239, 230;
+  --jp-surface-1-rgb: 255, 253, 248;
+}
+
+/* Nordic: Cool frost greys with a calm steel blue. Built on light. */
+:root[data-color-theme='nordic'] {
+  --jp-bg: #eceff4;
+  --jp-bg-2: #e3e8ef;
+  --jp-sidebar: #ffffff;
+  --jp-rail: #2e3440;
+  --jp-rail-2: #3b4252;
+  --jp-rail-border: #4c566a;
+  --jp-rail-text: #ffffff;
+  --jp-rail-text-2: #d8dee9;
+  --jp-surface-1: #ffffff;
+  --jp-surface-2: #f3f5f9;
+  --jp-surface-hover: #e1e6ee;
+  --jp-preview-bg: #e1e6ee;
+  --jp-border: #d8dee9;
+  --jp-border-strong: #c7cfdc;
+  --jp-text: #2e3440;
+  --jp-text-2: #3b4252;
+  --jp-text-3: #566074;
+  --jp-ink-tile: #2e3440;
+  --jp-ink-tile-2: #3b4252;
+  --jp-on-ink: #ffffff;
+  --jp-on-ink-2: #d8dee9;
+  --jp-accent: #7292bb;
+  --jp-accent-hover: #82a0c6;
+  --jp-accent-soft: #e1e9f3;
+  --jp-accent-border: rgba(114, 146, 187, 0.5);
+  --jp-accent-text: #3f6390;
+  --jp-accent-text-hover: #2f4d73;
+  --jp-accent-strong-text: #2f4d73;
+  --jp-accent-tint: #a9bfd9;
+  --jp-on-accent: #1e2633;
+  --jp-ring-track: #eceff4;
+  --jp-accent-rgb: 114, 146, 187;
+  --jp-bg-rgb: 236, 239, 244;
+  --jp-surface-1-rgb: 255, 255, 255;
+}
+
+/* Forest: Soft sage light theme with deep green. Built on light. */
+:root[data-color-theme='forest'] {
+  --jp-bg: #eef2ee;
+  --jp-bg-2: #e4ebe4;
+  --jp-sidebar: #ffffff;
+  --jp-rail: #1f2d24;
+  --jp-rail-2: #2b3c31;
+  --jp-rail-border: #3b4f41;
+  --jp-rail-text: #ffffff;
+  --jp-rail-text-2: #c8d6cc;
+  --jp-surface-1: #ffffff;
+  --jp-surface-2: #f4f7f4;
+  --jp-surface-hover: #e1e9e2;
+  --jp-preview-bg: #e1e9e2;
+  --jp-border: #d9e2da;
+  --jp-border-strong: #c8d4ca;
+  --jp-text: #1f2d24;
+  --jp-text-2: #36473b;
+  --jp-text-3: #566659;
+  --jp-ink-tile: #1f2d24;
+  --jp-ink-tile-2: #2b3c31;
+  --jp-on-ink: #ffffff;
+  --jp-on-ink-2: #c8d6cc;
+  --jp-accent: #32a468;
+  --jp-accent-hover: #3fb276;
+  --jp-accent-soft: #dcefe3;
+  --jp-accent-border: rgba(50, 164, 104, 0.5);
+  --jp-accent-text: #1f6b43;
+  --jp-accent-text-hover: #17523a;
+  --jp-accent-strong-text: #17523a;
+  --jp-accent-tint: #8fcaa8;
+  --jp-on-accent: #1f2d24;
+  --jp-ring-track: #eef2ee;
+  --jp-accent-rgb: 50, 164, 104;
+  --jp-bg-rgb: 238, 242, 238;
+  --jp-surface-1-rgb: 255, 255, 255;
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import css from './tokens.css?raw';
+import themesCss from './color-themes.css?raw';
+import { COLOR_THEMES } from '../startup/theme';
 
 /** Hex color tokens declared in a block of tokens.css. */
 const hexTokens = (block: string) => Object.fromEntries([...block.matchAll(/--(jp-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map((m) => [m[1], m[2]]));
@@ -7,10 +9,26 @@ const darkStart = css.indexOf(":root[data-color-scheme='dark'] {");
 const lightBlock = css.slice(0, darkStart);
 const darkBlock = css.slice(darkStart, css.indexOf('}', darkStart));
 /** Each scheme's tokens: the dark scheme overrides the light (default) ones. */
-const SCHEMES = {
+const BASE = {
   light: hexTokens(lightBlock),
   dark: { ...hexTokens(lightBlock), ...hexTokens(darkBlock) }
 } as const;
+/** A color theme's block in color-themes.css. */
+const themeBlock = (id: string) => {
+  const start = themesCss.indexOf(`:root[data-color-theme='${id}'] {`);
+  return start < 0 ? '' : themesCss.slice(start, themesCss.indexOf('}', start));
+};
+/** The schemes, then each color theme over the scheme it builds on. */
+const SCHEMES: Record<string, Record<string, string>> = {
+  ...BASE,
+  ...Object.fromEntries(Object.entries(COLOR_THEMES).map(([id, theme]) => [`${theme.label} theme`, { ...BASE[theme.scheme], ...hexTokens(themeBlock(id)) }]))
+};
+
+describe('color themes', () => {
+  it('each theme in COLOR_THEMES has its block, with the background the browser toolbar uses', () => {
+    for (const [id, theme] of Object.entries(COLOR_THEMES)) expect(themeBlock(id), id).toContain(`--jp-bg: ${theme.background};`);
+  });
+});
 
 const channel = (value: number) => {
   const c = value / 255;
@@ -29,7 +47,7 @@ export const contrast = (a: string, b: string) => {
 const SURFACES = ['jp-bg', 'jp-bg-2', 'jp-sidebar', 'jp-surface-1', 'jp-surface-2'];
 
 for (const [scheme, tokens] of Object.entries(SCHEMES)) {
-  describe(`token contrast, ${scheme} scheme (spec §37, WCAG 2.2 AA)`, () => {
+  describe(`token contrast, ${scheme} (spec §37, WCAG 2.2 AA)`, () => {
     const pair = (text: string, background: string, min = 4.5) =>
       expect(contrast(tokens[text], tokens[background]), `${text} on ${background}`).toBeGreaterThanOrEqual(min);
 

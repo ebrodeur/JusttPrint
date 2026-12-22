@@ -8,6 +8,7 @@ import { afterGridPaint } from '../thumbnails/cards';
 import { applyColumns, loadColumnLayout, subscribeColumns } from './columns';
 import { ListHeader } from './ListHeader';
 import { useGridView } from './view';
+import { useDensity } from '../startup/density';
 import { onPageScroll, scrollPageBy } from '../shell/pageScroll';
 import {
   buildDisplayRecords,
@@ -156,7 +157,8 @@ export function LibraryGrid() {
 
   const { view, previewSize } = useGridView();
   const width = size.width || container?.clientWidth || 0;
-  const metrics: ViewMetrics = useMemo(() => viewMetrics({ view, width, previewSize }), [view, width, previewSize]);
+  const density = useDensity();
+  const metrics: ViewMetrics = useMemo(() => viewMetrics({ view, width, previewSize, density }), [view, width, previewSize, density]);
 
   // Recomputed on every show/refresh: the library edits the model array in place.
   const folders = useFoldersAsModels();

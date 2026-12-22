@@ -30,6 +30,8 @@ const PER_USER_SETTING_KEYS = new Set([
   'whatsNewSeen',
   'uiTheme',
   'uiColorScheme',
+  // Comfortable or Compact (src/web/startup/density.ts).
+  'uiDensity',
   'detailsSidebar',
   // What a click and a double-click on a model card do (src/web/library/clickPref.ts).
   'cardClicks',

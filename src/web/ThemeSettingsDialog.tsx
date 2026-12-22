@@ -3,7 +3,8 @@ import { settings } from './api';
 import { ModalDialog } from './components/ModalDialog';
 import { exposeGlobal, showMessage } from './page';
 import { useCan } from './session';
-import { applyColorScheme, schemePreference } from './startup/theme';
+import { COLOR_THEMES, applyColorScheme, schemePreference } from './startup/theme';
+import { applyDensity, densityPreference } from './startup/density';
 
 declare global {
   interface Window {
@@ -15,6 +16,14 @@ const SCHEMES: [string, string][] = [
   ['light', 'Light'],
   ['dark', 'Dark'],
   ['system', 'Match the system (light or dark)']
+];
+
+/** The color themes, listed after the schemes: each is light or dark by design. */
+const THEMES: [string, string][] = Object.entries(COLOR_THEMES).map(([id, theme]) => [id, `${theme.label} (${theme.scheme})`]);
+
+const DENSITIES: [string, string][] = [
+  ['comfortable', 'Comfortable'],
+  ['compact', 'Compact']
 ];
 
 const BACKGROUNDS: [string, string][] = [
@@ -42,15 +51,16 @@ const MODEL_COLORS: [string, string][] = [
 
 interface Theme {
   colorScheme: string;
+  density: string;
   background: string;
   modelColor: string;
   lighting: boolean;
 }
 
-const DEFAULT_THEME: Theme = { colorScheme: 'light', background: '#070147', modelColor: '#cccccc', lighting: true };
+const DEFAULT_THEME: Theme = { colorScheme: 'light', density: 'comfortable', background: '#070147', modelColor: '#cccccc', lighting: true };
 
 /**
- * Settings → Theme: light or dark, thumbnail background, and the model color and lighting
+ * Settings → Theme: light, dark or a color theme, comfortable or compact, thumbnail background, and the model color and lighting
  * for thumbnails. Changing the color or lighting offers to regenerate every thumbnail.
  * Registers window.openThemeSettings.
  */
@@ -66,11 +76,12 @@ export function ThemeSettingsDialog() {
       exposeGlobal('openThemeSettings', () => {
         (async () => {
           const get = (key: string) => settings.get<string | null>(key).catch(() => null);
-          const [colorScheme, background, modelColor, lighting] = await Promise.all(
-            ['uiColorScheme', 'modelBackgroundColor', 'renderColor', 'renderLighting'].map(get)
+          const [colorScheme, density, background, modelColor, lighting] = await Promise.all(
+            ['uiColorScheme', 'uiDensity', 'modelBackgroundColor', 'renderColor', 'renderLighting'].map(get)
           );
           setTheme({
             colorScheme: schemePreference(colorScheme),
+            density: densityPreference(density),
             background: background || DEFAULT_THEME.background,
             modelColor: modelColor || DEFAULT_THEME.modelColor,
             lighting: lighting == null ? true : lighting === 'true'
@@ -94,9 +105,11 @@ export function ThemeSettingsDialog() {
         await settings.save('renderLighting', String(theme.lighting));
       }
       await settings.save('uiColorScheme', theme.colorScheme);
+      await settings.save('uiDensity', theme.density);
 
       if (isAdmin) document.documentElement.style.setProperty('--model-background-color', theme.background);
       applyColorScheme(theme.colorScheme);
+      applyDensity(theme.density);
       if (isAdmin) {
         window.currentRenderColor = theme.modelColor;
         window.currentRenderLighting = theme.lighting;
@@ -120,10 +133,10 @@ export function ThemeSettingsDialog() {
     }
   }
 
-  const select = (key: 'colorScheme' | 'background' | 'modelColor', id: string, label: string, options: [string, string][], help: string) => (
+  const select = (key: 'density' | 'background' | 'modelColor', id: string, label: string, options: [string, string][], help: string) => (
     <div className="form-group">
       <label htmlFor={id}>{label}</label>
-      <select id={id} value={theme[key]} disabled={key !== 'colorScheme' && !isAdmin} onChange={(event) => set(key, event.target.value)}>
+      <select id={id} value={theme[key]} disabled={key !== 'density' && !isAdmin} onChange={(event) => set(key, event.target.value)}>
         {options.map(([value, name]) => (
           <option key={value} value={value}>
             {name}
@@ -150,7 +163,27 @@ export function ThemeSettingsDialog() {
         </>
       }
     >
-      {select('colorScheme', 'ui-color-scheme', 'Color scheme', SCHEMES, 'Light or dark, for your account only')}
+      <div className="form-group">
+        <label htmlFor="ui-color-scheme">Color scheme</label>
+        <select id="ui-color-scheme" value={theme.colorScheme} onChange={(event) => set('colorScheme', event.target.value)}>
+          <optgroup label="JusttPrint">
+            {SCHEMES.map(([value, name]) => (
+              <option key={value} value={value}>
+                {name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Color themes">
+            {THEMES.map(([value, name]) => (
+              <option key={value} value={value}>
+                {name}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+        <div className="setting-description">Light, dark or a color theme, for your account only. Each works with either layout density.</div>
+      </div>
+      {select('density', 'ui-density', 'Layout density', DENSITIES, 'Compact fits more models and widgets on the screen, for your account only')}
       <h4 className="theme-thumbnails-heading">Thumbnails</h4>
       <p className="setting-description">For STL and 3MF files without a picture of their own.{!isAdmin && ' The same for everyone; an admin changes them.'}</p>
       {select('background', 'model-background-color', 'Thumbnail background', BACKGROUNDS, 'Background color for 3D model thumbnails')}

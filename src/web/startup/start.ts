@@ -11,6 +11,7 @@ import { parseRoute } from '../shell/routes';
 import { setFoldersAfterWelcome } from './FirstRun';
 import { needsFolderSetup, openFolderSetup } from './FolderSetup';
 import { applyColorScheme } from './theme';
+import { applyDensity } from './density';
 import { checkForUpdatesOnStartup } from './updates';
 import { showWhatsNewAfterUpdate } from './WhatsNew';
 
@@ -33,13 +34,14 @@ async function connected() {
 
 /** The model color, lighting and background used for thumbnails and previews. */
 async function loadRenderSettings() {
-  const [background, color, lighting, scheme] = await Promise.all(
-    ['modelBackgroundColor', 'renderColor', 'renderLighting', 'uiColorScheme'].map((key) => settings.get<string | null>(key).catch(() => null))
+  const [background, color, lighting, scheme, density] = await Promise.all(
+    ['modelBackgroundColor', 'renderColor', 'renderLighting', 'uiColorScheme', 'uiDensity'].map((key) => settings.get<string | null>(key).catch(() => null))
   );
   if (background) document.documentElement.style.setProperty('--model-background-color', background);
   window.currentRenderColor = color || '#cccccc';
   window.currentRenderLighting = lighting == null ? true : lighting === 'true';
   applyColorScheme(scheme);
+  applyDensity(density);
 }
 
 /** How long the Models grid waits, opened on another page, before it loads anyway. */

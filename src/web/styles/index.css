@@ -12,6 +12,7 @@
 @import './dialog-content.css';
 @import './utilities.css';
 @import './tokens.css';
+@import './color-themes.css';
 @import './typography.css';
 @import './components.css';
 @import './bento.css';
@@ -38,3 +39,5 @@
 @import './library-frame.css';
 /* Last: the narrower sizes override the layout above. */
 @import './responsive.css';
+/* After it: Compact density (Settings → Theme) shrinks the sizes above, phones included. */
+@import './density.css';
