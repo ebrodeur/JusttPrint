@@ -1241,7 +1241,7 @@ async function browserChecks(base, wsUrl, session) {
     );
     check(
       'the dashboard draws a library model',
-      await page.waitForSelector('.jp-hero__render, .jp-hero__fallback', { timeout: 60000 }).then(
+      await page.waitForSelector('.jp-hero__render, .jp-hero__thumb, .jp-hero__fallback', { timeout: 60000 }).then(
         () => true,
         () => false
       )

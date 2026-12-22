@@ -30,7 +30,8 @@ export const HOME_WIDGETS: WidgetInfo[] = [
     id: 'library',
     name: 'Your models',
     description: 'Models, printed, in the queue and printers, with a picture.',
-    sizes: ['2x2', '4x2', '2x1'],
+    // Wide first: the four counts and the picture fit in one row, and Large left it half empty.
+    sizes: ['2x1', '2x2', '4x2'],
     shown: true
   },
   {

@@ -95,6 +95,22 @@
   height: 150px;
   opacity: 0.6;
 }
+/* The model's thumbnail, when the 3D picture can't be drawn. */
+.jp-hero__thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+  border-radius: var(--jp-radius-lg);
+}
+/* At Wide (one row) the picture stays within the row; Large and Full width, tall have room for more. */
+.jp-widget[data-size='2x1'] .jp-hero__render {
+  max-height: 140px;
+}
+.jp-widget[data-size='2x2'] .jp-hero__thumb,
+.jp-widget[data-size='4x2'] .jp-hero__thumb {
+  max-height: 230px;
+}
 .jp-hero__fallback {
   color: var(--jp-accent-text);
   opacity: 0.35;

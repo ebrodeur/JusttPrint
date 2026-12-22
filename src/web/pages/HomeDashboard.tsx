@@ -27,7 +27,7 @@ import { filterActions } from '../filters/store';
 import { cardTitle } from '../grid/ModelCard';
 import type { GridModel } from '../grid/layout';
 import { greeting, timeAgo } from '../home/format';
-import { CategoryTiles, CollectionsRow, ContinueKits, FavoritesRow, NeedsAttention, RecentCard, openModel, showTab } from '../home/HomeSections';
+import { CategoryTiles, CollectionsRow, ContinueKits, FavoritesRow, NeedsAttention, RecentCard, openModel, showTab, useThumbnail } from '../home/HomeSections';
 import { useLibraryData } from '../shell/libraryData';
 import { scanLibrary } from '../shell/nav';
 import { navigate } from '../shell/routes';
@@ -119,6 +119,8 @@ function HeroPicture() {
   const [pick, setPick] = useState<HeroPick | null | undefined>(undefined);
   const [png, setPng] = useState<string | null>(null);
   const [state, setState] = useState<'loading' | 'done' | 'failed'>('loading');
+  // The model's own thumbnail, shown when it can't be drawn in 3D (a broken or unusual file).
+  const thumbnail = useThumbnail(state === 'failed' && pick ? pick.model.filePath : null);
 
   useEffect(() => {
     let live = true;
@@ -171,12 +173,15 @@ function HeroPicture() {
 
   if (!pick && pick !== undefined) return null;
   const name = pick ? cardTitle(pick.model) : '';
+  const thumb = state === 'failed' ? thumbnail : null;
   return (
     <figure className="jp-hero__figure">
       {state === 'done' && png ? (
         <img className="jp-hero__render" src={png} alt={`3D render of ${name}`} />
       ) : state === 'loading' ? (
         <Skeleton className="jp-hero__render-skeleton" radius="lg" />
+      ) : thumb ? (
+        <img className="jp-hero__thumb" src={thumb} alt={`Picture of ${name}`} />
       ) : (
         <Box className="jp-hero__fallback" size={96} aria-hidden="true" />
       )}

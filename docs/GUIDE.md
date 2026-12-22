@@ -51,7 +51,7 @@ On a touch screen, buttons that appear on hover with a mouse (a card's heart and
 1. Click **Home** in the sidebar (it is also the first page after you log in).
 2. Read the tiles from left to right: **Your models** (click a number to open that list), **Needs you** (things to deal with, such as a spool that is nearly empty), **Up next** (the next print in the queue) and **Spools** (the fullest spools; **All** opens the Filament page).
 3. Click any tile or line to go where it is handled.
-4. **Edit Home** rearranges the tiles for you alone: drag one by its handle, change its size, **Remove** it, or **Add Widget** for one that is not shown.
+4. **Edit Home** rearranges the tiles for you alone: drag one by its handle, change its size, **Remove** it, or **Add Widget** for one that is not shown. **Your models** starts at **Wide**; pick **Large** in its size menu for a bigger picture.
 
 ![Home: your models, what needs you, the next print, your spools, new models, this month and your printers](images/home.png)
 

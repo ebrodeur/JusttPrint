@@ -19,7 +19,7 @@ describe('Home layout', () => {
   it('starts with the widgets shown by default, in order, at their first size', () => {
     const layout = defaultLayout();
     expect(ids(layout)).toEqual(HOME_WIDGETS.filter((w) => w.shown).map((w) => w.id));
-    expect(layout.items[0]).toEqual({ id: 'library', size: '2x2' });
+    expect(layout.items[0]).toEqual({ id: 'library', size: '2x1' });
     expect(ids(layout)).not.toContain('color-wall');
   });
 
