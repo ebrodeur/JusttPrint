@@ -5,7 +5,7 @@ import { Button, cx } from '../components/Button';
 import { EditOnly } from '../components/EditOnly';
 import { SpoolRing } from '../components/Filament';
 import { Modal } from '../components/Overlay';
-import { formatWeight } from '../filament/format';
+import { formatWeight, spoolPickerLabel } from '../filament/format';
 import { askText, showMessage } from '../page';
 import { useCan } from '../session';
 
@@ -151,9 +151,7 @@ function LoadDialog({ target, onClose }: { target: Target; onClose: () => void }
             <option value="">Choose a spool…</option>
             {(spools || []).map((spool) => (
               <option key={spool.id} value={spool.id}>
-                {spool.display_name}
-                {spool.brand_name ? ` (${spool.brand_name})` : ''} · {formatWeight(spool.remaining)} left
-                {spool.loaded.length ? ` · now in ${spool.loaded[0].label}` : ''}
+                {spoolPickerLabel(spool, 'now in ')}
               </option>
             ))}
           </select>

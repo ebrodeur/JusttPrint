@@ -68,6 +68,14 @@ const SPOOL_SELECT = `SELECT s.*, p.name AS profile_name, p.color_name, p.drying
   LEFT JOIN storage_locations l ON l.id = s.location_id
   LEFT JOIN drying_sessions d ON d.spool_id = s.id AND d.finished_at IS NULL`;
 
+/** "Clear" from the filament's color name, else "Gray" from the nearest plain name; null without a color. */
+function colorLabel(row) {
+  if (row.color_name) return String(row.color_name);
+  if (!row.color_hex) return null;
+  const name = require('./filament-check').colorName(row.color_hex);
+  return name === 'filament' ? null : name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 /**
  * A spool row as the page reads it: remaining grams, where it is loaded, its drying session and
  * when it runs out.
@@ -82,6 +90,8 @@ function present(row, places, used = null) {
     ...rest,
     remaining,
     display_name: row.name || row.profile_name || [row.material, row.color_name].filter(Boolean).join(' ') || 'Spool',
+    // Its color in words: the filament's color name, else the plain name nearest its color ("Black").
+    color_label: colorLabel(row),
     // An uploaded photo, else a link to one (docs/plan-10.1.md, Phase 2).
     photo: row.photo_file ? `/api/photo/spool/${row.photo_file}` : row.photo_url || null,
     loaded: places.get(row.id) || [],

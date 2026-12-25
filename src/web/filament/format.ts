@@ -4,6 +4,17 @@
 import type { Spool, SpoolForecast } from '../api';
 import { formatDay, formatWeightIn } from '../units';
 
+/**
+ * A spool in a picker: "PETG Matte Black (Bambu Lab) · 620 g left", with the color unless its name
+ * already says it. `loadedPrefix` goes before the printer it is in ("now in X2D · AMS 1").
+ */
+export function spoolPickerLabel(spool: Spool, loadedPrefix = ''): string {
+  const color = spool.color_label && !spool.display_name.toLowerCase().includes(spool.color_label.toLowerCase()) ? ` ${spool.color_label}` : '';
+  const brand = spool.brand_name ? ` (${spool.brand_name})` : '';
+  const loaded = spool.loaded.length ? ` · ${loadedPrefix}${spool.loaded[0].label}` : '';
+  return `${spool.display_name}${color}${brand} · ${formatWeight(spool.remaining)} left${loaded}`;
+}
+
 /** Under this many grams a spool is running low (src/core/spools.js LOW_GRAMS, the ring's light coral). */
 export const LOW_GRAMS = 300;
 

@@ -473,9 +473,12 @@ export function FilamentPage({ section = '' }: { section?: string }) {
             <Button icon={Tag} onClick={() => setDialog({ kind: 'labels' })} id="jp-filament-labels">
               QR Labels
             </Button>
-            <Button variant="primary" icon={Plus} onClick={() => setDialog({ kind: 'spool' })}>
-              Add spool
-            </Button>
+            {/* Only when the Add a spool tile is hidden: it (and the empty page) has the same button. */}
+            {!!spools?.length && !shownWidgets(widgets).includes('add') && (
+              <Button variant="primary" icon={Plus} onClick={() => setDialog({ kind: 'spool' })}>
+                Add spool
+              </Button>
+            )}
           </EditOnly>
         </div>
       </header>

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { formatWeight } from '../filament/format';
+import { formatWeight, spoolPickerLabel } from '../filament/format';
 import { fromWeightInput, toWeightInput, weightInputUnit, weightUnitName } from '../units';
 import { createPortal } from 'react-dom';
 import { callAction, filament, models, parts as partApi, printers as printerApi, prints, type Part, type PrintEvent, type Printer, type Spool } from '../api';
@@ -150,9 +150,8 @@ interface FilamentRow {
 }
 let nextFilamentRow = 1;
 
-/** "PLA Blue · 640 g left" for the spool picker. */
-const spoolOptionLabel = (spool: Spool) =>
-  `${spool.display_name}${spool.brand_name ? ` (${spool.brand_name})` : ''} · ${formatWeight(spool.remaining)} left${spool.loaded.length ? ` · ${spool.loaded[0].label}` : ''}`;
+/** "PETG Matte Black (Bambu Lab) · 640 g left" for the spool picker. */
+const spoolOptionLabel = (spool: Spool) => spoolPickerLabel(spool);
 
 /** Log a print on one or more models (#log-print-dialog). */
 function LogPrintDialog() {

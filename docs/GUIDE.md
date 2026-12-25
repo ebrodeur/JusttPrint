@@ -179,7 +179,7 @@ Click **Select** at the top of the Models page (or press Ctrl/⌘ E). A click on
 
 1. Select the model and click **Log Print** (in the details panel, or on its page).
 2. Set when it was printed, whether it worked (**Printed**, **Failed** or **Cancelled**), how many, and on which printer.
-3. Under **Filament used**, pick the spool and the grams per copy (filled in when the file says what it needs). Saving takes the grams off the spool.
+3. Under **Filament used**, pick the spool and the grams per copy (filled in when the file says what it needs). Each spool is listed with its color, as *PETG Matte Black (Bambu Lab) · 620 g left*. Saving takes the grams off the spool.
 4. Add the print time, notes and photos if you like, then **Save**. The print shows in the model's **Print History**, and its status becomes **Printed**.
 
 ![Log a print: when, outcome, quantity, printer, print time, filament used, notes and photos](images/log-print.png)

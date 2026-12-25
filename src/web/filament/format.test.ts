@@ -19,6 +19,7 @@ import {
   runsOutText,
   sortSpools,
   spoolNumber,
+  spoolPickerLabel,
   spoolWhere
 } from './format';
 
@@ -190,5 +191,14 @@ describe('+ Filter chips', () => {
     expect(isSpoolFilter('field:kind=Silk')).toBe(true);
     expect(isSpoolFilter('field:bogus=1')).toBe(false);
     expect(parseViews(JSON.stringify([{ name: 'Gold', filter: 'field:color=Gold' }]))[0].filter).toBe('field:color=Gold');
+  });
+
+  it('names a spool in a picker with its color, unless its name says it', () => {
+    expect(spoolPickerLabel(spool({ display_name: 'PETG Matte', color_label: 'Black', remaining: 620 }))).toBe('PETG Matte Black (Bambu Lab) · 620 g left');
+    expect(spoolPickerLabel(spool({ color_label: 'Black' }))).toBe('PLA Basic Black (Bambu Lab) · 640 g left');
+    expect(spoolPickerLabel(spool({ display_name: 'PETG Matte', color_label: null, brand_name: null }))).toBe('PETG Matte · 640 g left');
+    expect(spoolPickerLabel(spool({ color_label: 'Black', loaded: [{ printerId: 1, label: 'X2D · AMS 1' }] }), 'now in ')).toBe(
+      'PLA Basic Black (Bambu Lab) · 640 g left · now in X2D · AMS 1'
+    );
   });
 });

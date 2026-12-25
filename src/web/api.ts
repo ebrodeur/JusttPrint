@@ -1042,6 +1042,8 @@ export interface Spool {
   brand_name: string | null;
   location_name: string | null;
   color_name: string | null;
+  /** Its color in words: the filament's color name, else the plain name nearest its color. */
+  color_label?: string | null;
   material: string;
   material_type: string | null;
   color_hex: string | null;

@@ -105,6 +105,18 @@ test('spools: material and color come from the profile; grams left set the grams
   assert.strictEqual(edited.remaining, 260, 'grams used stay when the form leaves them out');
 });
 
+test('spools: a color label from the color name, else the plain name nearest the color', () => {
+  const db = fresh();
+  const named = profiles.saveProfile(db, { brand_name: 'Bambu Lab', name: 'PETG Translucent', material: 'PETG', color_name: 'Clear', color_hex: '#000000' });
+  const unnamed = profiles.saveProfile(db, { brand_name: 'Bambu Lab', name: 'PETG Matte', material: 'PETG', color_hex: '#7f7e83' });
+  assert.strictEqual(spools.saveSpool(db, { profile_id: named.id, initial_weight: 1000 }).color_label, 'Clear');
+  const gray = spools.saveSpool(db, { profile_id: unnamed.id, initial_weight: 1000 });
+  assert.strictEqual(gray.display_name, 'PETG Matte', 'the name stays as it was');
+  assert.strictEqual(gray.color_label, 'Gray');
+  assert.strictEqual(spools.saveSpool(db, { material: 'PLA', color_hex: '#ffffff', initial_weight: 1000 }).color_label, 'White');
+  assert.strictEqual(spools.saveSpool(db, { material: 'PLA', initial_weight: 1000 }).color_label, null);
+});
+
 test('weighing: with the spool, the filament alone, and a spool heavier than it was said to hold', () => {
   const db = fresh();
   const spool = spools.saveSpool(db, { material: 'PETG', initial_weight: 1000, spool_weight: 200 });
