@@ -188,7 +188,8 @@ test('the connection: the key stays on the server, the import asks Bambuddy with
   assert.throws(() => bambuddy.save({ url: 'ftp://x' }), /starts with http/);
   assert.throws(() => bambuddy.save({ apiKey: 'short' }), /does not look like/);
   const saved = bambuddy.save({ url: 'tron:8000/', apiKey: 'bb_0123456789abcdefghij' });
-  assert.deepStrictEqual(saved, { url: 'http://tron:8000', openUrl: '', keySet: true, lastImport: null });
+  assert.deepStrictEqual(saved, { url: 'http://tron:8000', openUrl: '', keySet: true, lastImport: null, importPrints: true, lastPrintSync: null });
+  bambuddy.stopPrints();
   assert.ok(!JSON.stringify(bambuddy.status()).includes('bb_0123'), 'status never carries the key');
   const asked = [];
   const fetchImpl = async (url, options) => {

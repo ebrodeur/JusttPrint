@@ -38,7 +38,14 @@ function write(config) {
  */
 function status() {
   const config = read();
-  return { url: config.url || '', openUrl: config.openUrl || '', keySet: !!config.apiKey, lastImport: config.lastImport || null };
+  return {
+    url: config.url || '',
+    openUrl: config.openUrl || '',
+    keySet: !!config.apiKey,
+    lastImport: config.lastImport || null,
+    importPrints: config.importPrints !== false,
+    lastPrintSync: config.lastPrintSync || null
+  };
 }
 
 /** "http://tron:8000/" → "http://tron:8000"; anything else is refused. */
@@ -58,18 +65,20 @@ function cleanUrl(value) {
 /**
  * Save the address, the browsers' address and the API key (left out: kept; '' or null: removed).
  * Admins only.
- * @param {{ url?: string, openUrl?: string, apiKey?: string | null }} input
+ * @param {{ url?: string, openUrl?: string, apiKey?: string | null, importPrints?: boolean }} input
  */
 function save(input = {}) {
   const config = read();
   if (input.url !== undefined) config.url = cleanUrl(input.url);
   if (input.openUrl !== undefined) config.openUrl = cleanUrl(input.openUrl);
+  if (input.importPrints !== undefined) config.importPrints = input.importPrints !== false;
   if (input.apiKey !== undefined) {
     const key = String(input.apiKey || '').trim();
     if (key && !/^[\w.~+/=-]{16,500}$/.test(key)) throw new Error('That does not look like a Bambuddy API key');
     config.apiKey = key || null;
   }
   write(config);
+  startPrints();
   return status();
 }
 
@@ -254,4 +263,217 @@ async function sendModels(filePaths, { fetchImpl = fetch, read: readFile = readM
   return { folderId, files, url };
 }
 
-module.exports = { status, save, test, importSpools, fetchInventory, sendModels, cleanUrl };
+/*
+ * Bambuddy's prints in the print history (fork; core/bambuddy-prints.js): every 10 minutes, the
+ * prints Bambuddy logged since a day before the last look (all of them the first time) are logged
+ * on the library models of the same name, or merged with the ones JusttPrint logged itself. Read
+ * Status is enough. On while Bambuddy is set up, unless an admin turns it off.
+ */
+const PRINTS_EVERY_MS = 10 * 60 * 1000;
+const PRINTS_FIRST_MS = 60 * 1000;
+const PRINTS_PAGE = 500;
+const OVERLAP_DAYS = 2;
+/** @type {NodeJS.Timeout | null} */
+let printsTimer = null;
+/** @type {NodeJS.Timeout | null} */
+let printsFirst = null;
+/** @type {Promise<any> | null} */
+let printsRunning = null;
+
+const day = (time) => new Date(time).toISOString().slice(0, 10);
+
+/** The model a Bambuddy print's names point to (sliced-inbox.js matching), else null. */
+function matchNames(db) {
+  const { matchModel } = require('./sliced-inbox');
+  return (names) => {
+    for (const name of names) {
+      try {
+        const found = matchModel(db, name);
+        if (found.model) return Number(found.model.id);
+      } catch (_) {
+        /* no models table yet */
+      }
+    }
+    return null;
+  };
+}
+
+const keyOf = (name) => require('./sliced-inbox').words(name);
+
+/** Bambuddy's prints that ended from `from` (a date) on, every page. */
+async function fetchPrintRuns(config, from, fetchImpl, now = Date.now()) {
+  const to = day(now + 24 * 3600 * 1000);
+  const runs = [];
+  for (let offset = 0; offset < 100000; offset += PRINTS_PAGE) {
+    const page = await request(config, `/api/v1/archives/prints?date_from=${from}&date_to=${to}&tz=UTC&limit=${PRINTS_PAGE}&offset=${offset}`, fetchImpl, {
+      notFound: `Bambuddy at ${config.url} has no print log (404): update Bambuddy`
+    });
+    const items = Array.isArray(page && page.items) ? page.items : [];
+    runs.push(...items);
+    if (items.length < PRINTS_PAGE || runs.length >= Number(page.total || 0)) break;
+  }
+  return runs;
+}
+
+/** The file name and name of each new print's archive (one call per archive not seen before). */
+async function fetchArchives(config, db, runs, fetchImpl) {
+  const known = new Set(
+    db
+      .prepare('SELECT run_id FROM bambuddy_prints')
+      .all()
+      .map((row) => row.run_id)
+  );
+  const { OUTCOMES } = require('../core/bambuddy-prints');
+  const ended = (run) => run && run.completed_at && OUTCOMES[String(run.status || '').toLowerCase()];
+  const ids = [...new Set(runs.filter((run) => ended(run) && !known.has(Number(run.id)) && run.archive_id).map((run) => Number(run.archive_id)))];
+  const archives = new Map();
+  for (const id of ids) {
+    try {
+      const archive = await request(config, `/api/v1/archives/${id}`, fetchImpl, { notFound: 'gone' });
+      archives.set(id, { filename: archive && archive.filename, print_name: archive && archive.print_name });
+    } catch (_) {
+      /* deleted since: its print still has a name */
+    }
+  }
+  return archives;
+}
+
+/**
+ * Bring Bambuddy's new prints into the print history now. Answers what it did:
+ * { added, merged, unmatched, ignored, at }.
+ */
+async function syncPrints({ fetchImpl = fetch, now = Date.now() } = {}) {
+  if (printsRunning) return printsRunning;
+  printsRunning = (async () => {
+    const config = configured();
+    const db = database.db;
+    const prints = require('../core/bambuddy-prints');
+    prints.ensureSchema(db);
+    const from = config.printsSince ? day(Date.parse(config.printsSince) - OVERLAP_DAYS * 24 * 3600 * 1000) : '2000-01-01';
+    try {
+      const runs = await fetchPrintRuns(config, from, fetchImpl, now);
+      const archives = await fetchArchives(config, db, runs, fetchImpl);
+      prints.storeRuns(db, runs, archives, keyOf);
+      const done = prints.logWaiting(db, matchNames(db));
+      const summary = { ...done, at: new Date(now).toISOString() };
+      const latest = read();
+      latest.printsSince = summary.at;
+      latest.lastPrintSync = { ...summary, error: null };
+      write(latest);
+      if (done.added || done.merged) {
+        console.log(`[Bambuddy] Prints: ${done.added} added, ${done.merged} merged with ones logged here, ${done.unmatched} not in the library`);
+        changedPrints();
+      }
+      return summary;
+    } catch (error) {
+      const latest = read();
+      latest.lastPrintSync = { ...(latest.lastPrintSync || {}), error: error.message, failedAt: new Date(now).toISOString() };
+      write(latest);
+      throw error;
+    }
+  })();
+  try {
+    return await printsRunning;
+  } finally {
+    printsRunning = null;
+  }
+}
+
+/** Browsers and alerts hear that prints came in, as after Log Print. */
+function changedPrints() {
+  for (const [module, fn] of [
+    ['./low-stock-alerts', 'soon'],
+    ['./personal-alerts', 'soon'],
+    ['./notifications', 'checkDueReminders']
+  ]) {
+    try {
+      require(module)[fn]();
+    } catch (_) {
+      /* not set up */
+    }
+  }
+  const events = require('./events');
+  events.broadcast('models-changed', { filePaths: [], by: null });
+  events.broadcast('bambuddy-prints-changed');
+}
+
+/** What the Print Queue page shows: whether it is on, the last run, and the names waiting for a model. */
+function printsStatus() {
+  const config = read();
+  const prints = require('../core/bambuddy-prints');
+  const db = database.db;
+  const on = !!(config.url && config.apiKey) && config.importPrints !== false;
+  const match = (name) => {
+    try {
+      return require('./sliced-inbox').matchModel(db, name).suggestions || [];
+    } catch (_) {
+      return [];
+    }
+  };
+  return {
+    on,
+    configured: !!(config.url && config.apiKey),
+    last: config.lastPrintSync || null,
+    counts: prints.counts(db),
+    unmatched: prints.unmatched(db).map((row) => ({ ...row, suggestions: match(row.fileName || row.name).slice(0, 6) })),
+    ignored: prints.ignoredNames(db)
+  };
+}
+
+/** Log a name's prints on a library model (and the next ones of that name), or ignore it (filePath null). */
+function choosePrintModel(key, filePath) {
+  const db = database.db;
+  let modelId = null;
+  if (filePath) {
+    const row = db.prepare('SELECT id FROM models WHERE filePath = ?').get(String(filePath));
+    if (!row) throw new Error('That model is not in the library');
+    modelId = row.id;
+  }
+  const done = require('../core/bambuddy-prints').choose(db, String(key), modelId, matchNames(db));
+  changedPrints();
+  return done;
+}
+
+function unignorePrints(key) {
+  const db = database.db;
+  const done = require('../core/bambuddy-prints').unignore(db, String(key), matchNames(db));
+  changedPrints();
+  return done;
+}
+
+/** Look every 10 minutes while Bambuddy is set up and the import is on (save() starts it again). */
+function startPrints() {
+  stopPrints();
+  const config = read();
+  if (!config.url || !config.apiKey || config.importPrints === false) return;
+  const run = () => syncPrints().catch((error) => console.warn(`[Bambuddy] Could not import prints: ${error.message}`));
+  const first = setTimeout(run, PRINTS_FIRST_MS);
+  first.unref?.();
+  printsFirst = first;
+  const every = setInterval(run, PRINTS_EVERY_MS);
+  every.unref?.();
+  printsTimer = every;
+}
+
+function stopPrints() {
+  if (printsFirst) clearTimeout(printsFirst);
+  if (printsTimer) clearInterval(printsTimer);
+  printsFirst = null;
+  printsTimer = null;
+}
+
+module.exports = {
+  status,
+  save,
+  test,
+  importSpools,
+  fetchInventory,
+  sendModels,
+  cleanUrl,
+  syncPrints,
+  printsStatus,
+  choosePrintModel,
+  unignorePrints,
+  startPrints,
+  stopPrints
+};

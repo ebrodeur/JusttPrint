@@ -29,6 +29,7 @@ import { navigate } from '../shell/routes';
 import { EditOnly } from '../components/EditOnly';
 import { useCan } from '../session';
 import { SlicedInbox } from '../queue/SlicedInbox';
+import { BambuddyPrints } from '../bambuddy/BambuddyPrints';
 
 // What is printing (with when it started), the print queue in its order (plates, printers, print
 // times and each item's filament check), the printers, and the latest successful prints.
@@ -383,6 +384,8 @@ export function QueuePage() {
       </Section>
 
       <SlicedInbox />
+
+      <BambuddyPrints />
 
       <Section id="jp-queue-completed" title="Completed">
         {!completed ? (

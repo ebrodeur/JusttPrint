@@ -52,6 +52,7 @@ function closeDatabaseOnQuit() {
   require('./low-stock-alerts').stop();
   require('./bambu-live').stop();
   require('./sliced-inbox').stop();
+  require('./bambuddy').stopPrints();
   require('./failure-detection').stop();
   require('./bambu-camera').stop();
   require('./oversized-thumbnails').stop();
@@ -203,6 +204,8 @@ async function start() {
   require('./bambu-live').start();
   // Sliced projects exported to the inbox folder: filed beside their models and queued.
   require('./sliced-inbox').start();
+  // Bambuddy's prints into the print history, every 10 minutes (fork).
+  require('./bambuddy').startPrints();
   // Camera pictures of prints checked for failures, when an admin set up a detector.
   require('./failure-detection').start();
   // Photo files left by prints and models deleted while the server was down, or before 10.1.

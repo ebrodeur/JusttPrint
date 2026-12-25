@@ -13,8 +13,8 @@ declare global {
 
 /*
  * Settings → Integrations → Bambuddy (fork: ebrodeur/JusttPrint; admins): Bambuddy's address and
- * an API key (src/server/bambuddy.js). They serve Filament's Import from Bambuddy and the model
- * page's Send to Bambuddy. The key never comes back to the browser.
+ * an API key (src/server/bambuddy.js). They serve Filament's Import from Bambuddy, the model
+ * page's Send to Bambuddy and the print import (on unless turned off here). The key never comes back to the browser.
  */
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -25,6 +25,7 @@ export function BambuddySettingsDialog() {
   const [url, setUrl] = useState('');
   const [openUrl, setOpenUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
+  const [importPrints, setImportPrints] = useState(true);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,6 +34,7 @@ export function BambuddySettingsDialog() {
     setState(next);
     setUrl(next.url);
     setOpenUrl(next.openUrl);
+    setImportPrints(next.importPrints);
     setApiKey('');
   };
   useEffect(
@@ -62,7 +64,7 @@ export function BambuddySettingsDialog() {
   };
   /** Keep what changed: the address, the browsers' address, a new key ('' removes it). */
   const keep = async (input: { apiKey?: string } = {}) => {
-    const saved = await filament.saveBambuddy({ url, openUrl, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}), ...input });
+    const saved = await filament.saveBambuddy({ url, openUrl, importPrints, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}), ...input });
     show(saved);
     bambuddyChanged();
     return saved;
@@ -150,8 +152,8 @@ export function BambuddySettingsDialog() {
           onChange={(event) => setApiKey(event.target.value)}
         />
         <p className="setting-description">
-          In Bambuddy, Settings → API Keys. Read Status imports the spools; add Manage Library to also send models. JusttPrint keeps the key on the backend and
-          never shows it again.
+          In Bambuddy, Settings → API Keys. Read Status imports the spools and the prints; add Manage Library to also send models. JusttPrint keeps the key on
+          the backend and never shows it again.
         </p>
         {state?.keySet && (
           <button type="button" className="jp-link-button" onClick={() => void removeKey()} disabled={busy}>
@@ -159,6 +161,21 @@ export function BambuddySettingsDialog() {
           </button>
         )}
       </div>
+      <div className="form-group checkbox-container">
+        <input
+          id="jp-bambuddy-import-prints"
+          type="checkbox"
+          checked={importPrints}
+          disabled={!state}
+          onChange={(event) => setImportPrints(event.target.checked)}
+        />
+        <label htmlFor="jp-bambuddy-import-prints">Import Bambuddy’s prints into the print history</label>
+      </div>
+      <p className="setting-description">
+        Every 10 minutes, each print that ended in Bambuddy is logged on the library model of the same name, with its print time and grams (spools are not
+        changed). Prints JusttPrint logged itself are merged, not counted twice. Names no model has wait on the Print Queue page.
+        {state?.lastPrintSync?.at ? ` Last look: ${new Date(state.lastPrintSync.at).toLocaleString()}.` : ''}
+      </p>
     </ModalDialog>
   );
 }

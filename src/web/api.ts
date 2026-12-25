@@ -1203,7 +1203,48 @@ export interface BambuddyStatus {
   openUrl: string;
   keySet: boolean;
   lastImport: { at: string; imported: number; updated: number } | null;
+  /** Bambuddy's prints come into the print history every 10 minutes (fork). */
+  importPrints: boolean;
+  lastPrintSync: BambuddyPrintSync | null;
 }
+
+/** One run of the print import (fork; src/server/bambuddy.js syncPrints). */
+export interface BambuddyPrintSync {
+  at?: string;
+  added?: number;
+  merged?: number;
+  unmatched?: number;
+  ignored?: number;
+  error?: string | null;
+  failedAt?: string;
+}
+
+/** A print name from Bambuddy no library model matched, and how many prints have it. */
+export interface BambuddyUnmatched {
+  key: string;
+  name: string;
+  fileName: string | null;
+  count: number;
+  lastAt: string;
+  suggestions: ModelChoice[];
+}
+
+/** Bambuddy's prints in the print history (fork; src/server/bambuddy.js printsStatus). */
+export interface BambuddyPrints {
+  on: boolean;
+  configured: boolean;
+  last: BambuddyPrintSync | null;
+  counts: { logged: number; merged: number; unmatched: number; ignored: number };
+  unmatched: BambuddyUnmatched[];
+  ignored: { key: string; name: string; count: number }[];
+}
+
+export const bambuddyPrints = {
+  status: () => callAction<BambuddyPrints>('get-bambuddy-prints'),
+  sync: () => callAction<BambuddyPrintSync>('sync-bambuddy-prints'),
+  choose: (key: string, filePath: string | null) => callAction<BambuddyPrintSync>('choose-bambuddy-print', key, filePath),
+  unignore: (key: string) => callAction<BambuddyPrintSync>('unignore-bambuddy-print', key)
+};
 
 /** What Send to Bambuddy did (fork; src/server/bambuddy.js): the files in its JusttPrint folder and where to open them. */
 export interface BambuddySent {
@@ -1454,7 +1495,8 @@ export const filament = {
   removeSpool: (id: number) => callAction<boolean>('delete-spool', id),
   importSpoolman: (data: unknown) => callAction<SpoolmanImport>('import-spoolman', data),
   bambuddy: () => callAction<BambuddyStatus>('get-bambuddy'),
-  saveBambuddy: (input: { url?: string; openUrl?: string; apiKey?: string | null }) => callAction<BambuddyStatus>('save-bambuddy', input),
+  saveBambuddy: (input: { url?: string; openUrl?: string; apiKey?: string | null; importPrints?: boolean }) =>
+    callAction<BambuddyStatus>('save-bambuddy', input),
   testBambuddy: () => callAction<{ ok: boolean; message: string }>('test-bambuddy'),
   importBambuddy: (input: { csv?: string; update?: boolean } = {}) => callAction<BambuddyImport>('import-bambuddy', input),
   sendToBambuddy: (filePaths: string[]) => callAction<BambuddySent>('send-to-bambuddy', filePaths),
