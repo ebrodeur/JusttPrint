@@ -203,6 +203,36 @@ test('a model chosen for a name takes its prints and the next ones; an ignored n
   assert.strictEqual(prints.logWaiting(db, matcher(db)).added, 1, 'the next print of that name follows the choice');
 });
 
+test('a print logged by hand hours after it ended is merged, not counted twice', () => {
+  const db = fresh();
+  const hand = (modelId, at, notes = null) =>
+    db
+      .prepare("INSERT INTO print_events (model_id, printed_at, outcome, quantity, notes, created_at, printer_id) VALUES (?, ?, 'printed', 1, ?, 'now', NULL)")
+      .run(modelId, at, notes).lastInsertRowid;
+  // The clip's failed print (ended 03:19) logged by hand at 09:00; another model's print near then is not it.
+  const clip = Number(hand(2, '2026-12-21T09:00:00.000Z', 'It fell over'));
+  const other = Number(hand(1, '2026-12-21T03:30:00.000Z'));
+  // A live log of the clip hours later is another print, not this one.
+  hand(2, '2026-12-21T08:00:00.000Z', 'Logged by itself from X2D.');
+  const runs = [
+    { id: 34, print_name: 'T5 Clip', printer_name: 'X2D', status: 'failed', completed_at: '2026-12-21T03:19:20', duration_seconds: 156, filament_used_grams: 3 }
+  ];
+  prints.storeRuns(db, runs, new Map(), keyOf);
+  assert.deepStrictEqual(prints.logWaiting(db, matcher(db)), { added: 0, merged: 1, unmatched: 0, ignored: 0 });
+  const merged = db.prepare('SELECT * FROM print_events WHERE id = ?').get(clip);
+  assert.strictEqual(merged.source_ref, 'bambuddy:print:34');
+  assert.strictEqual(merged.notes, 'It fell over', 'what was logged by hand stays');
+  assert.strictEqual(merged.printed_at, '2026-12-21T09:00:00.000Z');
+  assert.strictEqual(merged.duration_seconds, 156);
+  assert.strictEqual(merged.filament_used_g, 3);
+  assert.strictEqual(merged.printer_id, 1);
+  assert.strictEqual(db.prepare('SELECT source_ref FROM print_events WHERE id = ?').get(other).source_ref, null);
+  // Logged by hand more than 12 hours later, it is taken as another print.
+  prints.storeRuns(db, [{ id: 60, print_name: 'T5 Clip', printer_name: 'X2D', status: 'completed', completed_at: '2026-12-22T01:00:00' }], new Map(), keyOf);
+  hand(2, '2026-12-22T14:00:00.000Z');
+  assert.strictEqual(prints.logWaiting(db, matcher(db)).added, 1);
+});
+
 test('the server reads every page of Bambuddy prints, the archives of new ones, and keeps where it got to', async () => {
   const db = fresh();
   const database = require('../src/core/database');

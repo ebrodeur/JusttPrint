@@ -8,8 +8,9 @@
  * - logged: a print of a library model (matched by name, or the model someone chose for that
  *   name), added to the print history with its time, grams and plate. The grams stay on the print:
  *   no spool changes (Bambuddy does not say which spool it was).
- * - merged: JusttPrint logged the same print itself (its live printer, or by hand): the same
- *   printer, ending within 15 minutes. Bambuddy's print time, grams and start are added to it.
+ * - merged: JusttPrint logged the same print itself: by its live printer (the same printer, ending
+ *   within 15 minutes) or by hand with Log a Print (the same model, logged from 15 minutes before
+ *   to 12 hours after it ended). Bambuddy's print time, grams and start are added to it.
  * - unmatched: no model has its name. It waits for someone to choose the model or ignore the name,
  *   and is tried again on each run, so a model added later with that name takes it.
  * - ignored: its name was ignored.
@@ -18,6 +19,8 @@
  */
 
 const MERGE_SECONDS = 15 * 60;
+/** How long after a print ended someone may log it by hand. */
+const HAND_LOG_SECONDS = 12 * 3600;
 const REF = (id) => `bambuddy:print:${id}`;
 
 /** Bambuddy's endings, as JusttPrint's outcomes; anything else (printing, paused) is not over. */
@@ -133,17 +136,36 @@ function printerFor(db, name) {
   return found ? found.id : rows.length === 1 ? rows[0].id : null;
 }
 
-/** A print JusttPrint logged itself near this time on this printer (not one from Bambuddy). */
+/**
+ * A print JusttPrint logged near this time on this printer (not one from Bambuddy), whatever its
+ * model. Prints logged without a printer are left to handLogged, which wants the same model.
+ */
 function sameEvent(db, printerId, at) {
+  if (!printerId) return null;
   return db
     .prepare(
       `SELECT id, duration_seconds, started_at, filament_used_g, plate_index, file_name FROM print_events
        WHERE (source_ref IS NULL OR source_ref NOT LIKE 'bambuddy:%')
-         AND (? IS NULL OR printer_id IS NULL OR printer_id = ?)
+         AND printer_id = ?
          AND ABS(julianday(printed_at) - julianday(?)) * 86400 <= ?
        ORDER BY ABS(julianday(printed_at) - julianday(?)) LIMIT 1`
     )
-    .get(printerId, printerId, at, MERGE_SECONDS, at);
+    .get(printerId, at, MERGE_SECONDS, at);
+}
+
+/**
+ * The same print logged by hand (Log a Print: no source, not the live printer's "Logged by itself")
+ * on this model, from 15 minutes before it ended to 12 hours after; the nearest.
+ */
+function handLogged(db, modelId, at) {
+  return db
+    .prepare(
+      `SELECT id FROM print_events
+       WHERE model_id = ? AND source_ref IS NULL AND (notes IS NULL OR notes NOT LIKE 'Logged by itself%')
+         AND (julianday(printed_at) - julianday(?)) * 86400 BETWEEN ? AND ?
+       ORDER BY ABS(julianday(printed_at) - julianday(?)) LIMIT 1`
+    )
+    .get(modelId, at, -MERGE_SECONDS, HAND_LOG_SECONDS, at);
 }
 
 /**
@@ -162,18 +184,23 @@ function logWaiting(db, match) {
   const touched = new Set();
   const now = new Date().toISOString();
   const setState = db.prepare('UPDATE bambuddy_prints SET state = ?, event_id = ?, updated_at = ? WHERE run_id = ?');
+  /** Add what Bambuddy knows to a print logged here (what it already has stays). */
+  const merge = (eventId, row) => {
+    db.prepare(
+      `UPDATE print_events SET source_ref = ?, duration_seconds = COALESCE(duration_seconds, ?), started_at = COALESCE(started_at, ?),
+         filament_used_g = COALESCE(filament_used_g, ?), plate_index = COALESCE(plate_index, ?), file_name = COALESCE(file_name, ?),
+         printer_id = COALESCE(printer_id, ?) WHERE id = ?`
+    ).run(REF(row.run_id), row.duration_seconds, row.started_at, row.grams, row.plate, row.file_name, printerFor(db, row.printer_name), eventId);
+    setState.run('merged', eventId, now, row.run_id);
+    done.merged++;
+  };
   db.transaction(() => {
     for (const row of rows) {
       const printerId = printerFor(db, row.printer_name);
       // JusttPrint caught it itself: add what Bambuddy knows, whatever model either matched.
       const same = sameEvent(db, printerId, row.completed_at);
       if (same) {
-        db.prepare(
-          `UPDATE print_events SET source_ref = ?, duration_seconds = COALESCE(duration_seconds, ?), started_at = COALESCE(started_at, ?),
-             filament_used_g = COALESCE(filament_used_g, ?), plate_index = COALESCE(plate_index, ?), file_name = COALESCE(file_name, ?) WHERE id = ?`
-        ).run(REF(row.run_id), row.duration_seconds, row.started_at, row.grams, row.plate, row.file_name, same.id);
-        setState.run('merged', same.id, now, row.run_id);
-        done.merged++;
+        merge(same.id, row);
         continue;
       }
       const choice = db.prepare('SELECT model_id, ignored FROM bambuddy_print_names WHERE name_key = ?').get(row.name_key);
@@ -187,6 +214,12 @@ function logWaiting(db, match) {
       if (!modelId) {
         if (row.state !== 'unmatched') setState.run('unmatched', null, now, row.run_id);
         done.unmatched++;
+        continue;
+      }
+      // Someone logged it by hand, later than it ended.
+      const byHand = handLogged(db, modelId, row.completed_at);
+      if (byHand) {
+        merge(byHand.id, row);
         continue;
       }
       const notes = ['Imported from Bambuddy.', row.failure_reason ? `It says: ${row.failure_reason}.` : ''].filter(Boolean).join(' ');
@@ -288,4 +321,4 @@ function counts(db) {
   return out;
 }
 
-module.exports = { MERGE_SECONDS, OUTCOMES, ensureSchema, utc, storeRuns, logWaiting, unmatched, ignoredNames, choose, unignore, counts };
+module.exports = { MERGE_SECONDS, HAND_LOG_SECONDS, OUTCOMES, ensureSchema, utc, storeRuns, logWaiting, unmatched, ignoredNames, choose, unignore, counts };
