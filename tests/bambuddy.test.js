@@ -188,7 +188,16 @@ test('the connection: the key stays on the server, the import asks Bambuddy with
   assert.throws(() => bambuddy.save({ url: 'ftp://x' }), /starts with http/);
   assert.throws(() => bambuddy.save({ apiKey: 'short' }), /does not look like/);
   const saved = bambuddy.save({ url: 'tron:8000/', apiKey: 'bb_0123456789abcdefghij' });
-  assert.deepStrictEqual(saved, { url: 'http://tron:8000', openUrl: '', keySet: true, lastImport: null, importPrints: true, lastPrintSync: null });
+  assert.deepStrictEqual(saved, {
+    url: 'http://tron:8000',
+    openUrl: '',
+    keySet: true,
+    lastImport: null,
+    importPrints: true,
+    lastPrintSync: null,
+    syncSpools: false,
+    lastSpoolSync: null
+  });
   bambuddy.stopPrints();
   assert.ok(!JSON.stringify(bambuddy.status()).includes('bb_0123'), 'status never carries the key');
   const asked = [];
@@ -208,6 +217,19 @@ test('the connection: the key stays on the server, the import asks Bambuddy with
     'Dry box'
   );
   assert.strictEqual(bambuddy.status().lastImport.imported, 2);
+  // Imported once, the spools are kept up to date every 10 minutes: Bambuddy's grams used win.
+  assert.strictEqual(bambuddy.status().syncSpools, true);
+  const usedMore = API_SPOOLS.map((s) => (s.id === 3 ? { ...s, weight_used: 400 } : s));
+  const later = async (url) => ({ ok: true, status: 200, text: async () => JSON.stringify(url.includes('/locations') ? [] : usedMore) });
+  const synced = await bambuddy.syncSpools({ fetchImpl: later, now: Date.parse('2026-12-28T10:00:00Z') });
+  assert.strictEqual(synced.updated, 1);
+  assert.strictEqual(db.prepare("SELECT used_weight FROM spools WHERE source_ref = 'bambuddy:3'").get().used_weight, 400);
+  assert.deepStrictEqual(bambuddy.status().lastSpoolSync, { at: '2026-12-28T10:00:00.000Z', imported: 0, updated: 1, error: null });
+  await assert.rejects(bambuddy.syncSpools({ fetchImpl: async () => ({ ok: false, status: 401, text: async () => '' }) }), /refused the API key/);
+  assert.match(bambuddy.status().lastSpoolSync.error, /refused the API key/);
+  assert.strictEqual(bambuddy.save({ syncSpools: false }).syncSpools, false, 'an admin can turn it off');
+  bambuddy.save({ syncSpools: true });
+  bambuddy.stopPrints();
   const refused = await bambuddy.test({ fetchImpl: async () => ({ ok: false, status: 401, text: async () => '' }) });
   assert.strictEqual(refused.ok, false);
   assert.match(refused.message, /refused the API key/);
@@ -228,6 +250,7 @@ test('a refused connection says to use Bambuddy’s own address', async () => {
 test('Send to Bambuddy: into its JusttPrint folder (made once), a file already there is not sent again', async () => {
   const bambuddy = require('../src/server/bambuddy');
   bambuddy.save({ openUrl: 'http://tron.example.ts.net:8000' });
+  bambuddy.stopPrints();
   const calls = [];
   let folders = [{ id: 4, name: 'Other', parent_id: null, is_external: false }];
   const uploaded = [{ id: 70, filename: 'clip.stl', file_size: 5 }];

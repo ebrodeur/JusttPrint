@@ -44,8 +44,18 @@ function status() {
     keySet: !!config.apiKey,
     lastImport: config.lastImport || null,
     importPrints: config.importPrints !== false,
-    lastPrintSync: config.lastPrintSync || null
+    lastPrintSync: config.lastPrintSync || null,
+    syncSpools: spoolsSyncOn(config),
+    lastSpoolSync: config.lastSpoolSync || null
   };
+}
+
+/**
+ * Bambuddy's spools kept up to date every 10 minutes (fork): an import with Update spools
+ * imported before. On once spools were imported from Bambuddy, unless an admin turned it off.
+ */
+function spoolsSyncOn(config) {
+  return config.syncSpools === undefined ? !!config.lastImport : config.syncSpools !== false;
 }
 
 /** "http://tron:8000/" → "http://tron:8000"; anything else is refused. */
@@ -65,13 +75,14 @@ function cleanUrl(value) {
 /**
  * Save the address, the browsers' address and the API key (left out: kept; '' or null: removed).
  * Admins only.
- * @param {{ url?: string, openUrl?: string, apiKey?: string | null, importPrints?: boolean }} input
+ * @param {{ url?: string, openUrl?: string, apiKey?: string | null, importPrints?: boolean, syncSpools?: boolean }} input
  */
 function save(input = {}) {
   const config = read();
   if (input.url !== undefined) config.url = cleanUrl(input.url);
   if (input.openUrl !== undefined) config.openUrl = cleanUrl(input.openUrl);
   if (input.importPrints !== undefined) config.importPrints = input.importPrints !== false;
+  if (input.syncSpools !== undefined) config.syncSpools = input.syncSpools !== false;
   if (input.apiKey !== undefined) {
     const key = String(input.apiKey || '').trim();
     if (key && !/^[\w.~+/=-]{16,500}$/.test(key)) throw new Error('That does not look like a Bambuddy API key');
@@ -441,12 +452,55 @@ function unignorePrints(key) {
   return done;
 }
 
-/** Look every 10 minutes while Bambuddy is set up and the import is on (save() starts it again). */
+/**
+ * The spools again, with Update: new ones come in, and the ones imported before take Bambuddy's
+ * grams used and archived. Kept in lastSpoolSync; browsers and alerts hear of a change.
+ */
+async function syncSpools({ fetchImpl = fetch, now = Date.now() } = {}) {
+  try {
+    const summary = await importSpools({ update: true }, { fetchImpl });
+    const latest = read();
+    latest.lastSpoolSync = { at: new Date(now).toISOString(), imported: summary.imported, updated: summary.updated, error: null };
+    write(latest);
+    if (summary.imported || summary.updated) {
+      console.log(`[Bambuddy] Spools: ${summary.imported} new, ${summary.updated} updated from Bambuddy`);
+      for (const [module, fn] of [
+        ['./low-stock-alerts', 'soon'],
+        ['./personal-alerts', 'soon'],
+        ['./home-assistant', 'pushSoon']
+      ]) {
+        try {
+          require(module)[fn]();
+        } catch (_) {
+          /* not set up */
+        }
+      }
+      require('./events').broadcast('filament-check-changed');
+    }
+    return summary;
+  } catch (error) {
+    const latest = read();
+    latest.lastSpoolSync = { ...(latest.lastSpoolSync || {}), error: error.message, failedAt: new Date(now).toISOString() };
+    write(latest);
+    throw error;
+  }
+}
+
+/**
+ * Every 10 minutes while Bambuddy is set up: its prints (unless turned off) and its spools (when
+ * on). save() starts it again.
+ */
 function startPrints() {
   stopPrints();
   const config = read();
-  if (!config.url || !config.apiKey || config.importPrints === false) return;
-  const run = () => syncPrints().catch((error) => console.warn(`[Bambuddy] Could not import prints: ${error.message}`));
+  if (!config.url || !config.apiKey) return;
+  const prints = config.importPrints !== false;
+  if (!prints && !spoolsSyncOn(config)) return;
+  const run = async () => {
+    const latest = read();
+    if (latest.importPrints !== false) await syncPrints().catch((error) => console.warn(`[Bambuddy] Could not import prints: ${error.message}`));
+    if (spoolsSyncOn(latest)) await syncSpools().catch((error) => console.warn(`[Bambuddy] Could not update spools: ${error.message}`));
+  };
   const first = setTimeout(run, PRINTS_FIRST_MS);
   first.unref?.();
   printsFirst = first;
@@ -471,6 +525,7 @@ module.exports = {
   sendModels,
   cleanUrl,
   syncPrints,
+  syncSpools,
   printsStatus,
   choosePrintModel,
   unignorePrints,

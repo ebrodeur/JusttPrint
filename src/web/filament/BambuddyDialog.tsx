@@ -31,7 +31,11 @@ export function BambuddyDialog({ onClose }: { onClose: () => void }) {
   const { busy, error, run } = useSave();
 
   useEffect(() => {
-    filament.bambuddy().then(setStatus, () => setStatus({ url: '', openUrl: '', keySet: false, lastImport: null, importPrints: false, lastPrintSync: null }));
+    filament
+      .bambuddy()
+      .then(setStatus, () =>
+        setStatus({ url: '', openUrl: '', keySet: false, lastImport: null, importPrints: false, lastPrintSync: null, syncSpools: false, lastSpoolSync: null })
+      );
   }, []);
 
   const connected = !!status?.url && !!status.keySet;

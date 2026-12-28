@@ -26,6 +26,7 @@ export function BambuddySettingsDialog() {
   const [openUrl, setOpenUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [importPrints, setImportPrints] = useState(true);
+  const [syncSpools, setSyncSpools] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,6 +36,7 @@ export function BambuddySettingsDialog() {
     setUrl(next.url);
     setOpenUrl(next.openUrl);
     setImportPrints(next.importPrints);
+    setSyncSpools(next.syncSpools);
     setApiKey('');
   };
   useEffect(
@@ -64,7 +66,7 @@ export function BambuddySettingsDialog() {
   };
   /** Keep what changed: the address, the browsers' address, a new key ('' removes it). */
   const keep = async (input: { apiKey?: string } = {}) => {
-    const saved = await filament.saveBambuddy({ url, openUrl, importPrints, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}), ...input });
+    const saved = await filament.saveBambuddy({ url, openUrl, importPrints, syncSpools, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}), ...input });
     show(saved);
     bambuddyChanged();
     return saved;
@@ -175,6 +177,16 @@ export function BambuddySettingsDialog() {
         Every 10 minutes, each print that ended in Bambuddy is logged on the library model of the same name, with its print time and grams (spools are not
         changed). Prints JusttPrint logged itself are merged, not counted twice. Names no model has wait on the Print Queue page.
         {state?.lastPrintSync?.at ? ` Last look: ${new Date(state.lastPrintSync.at).toLocaleString()}.` : ''}
+      </p>
+      <div className="form-group checkbox-container">
+        <input id="jp-bambuddy-sync-spools" type="checkbox" checked={syncSpools} disabled={!state} onChange={(event) => setSyncSpools(event.target.checked)} />
+        <label htmlFor="jp-bambuddy-sync-spools">Keep the spools up to date from Bambuddy</label>
+      </div>
+      <p className="setting-description">
+        Every 10 minutes, as Filament’s Import from Bambuddy with Update spools imported before: new spools in Bambuddy come in, and the ones imported from it
+        take Bambuddy’s grams used and whether they are archived. Bambuddy’s grams win, so weigh those spools in Bambuddy.
+        {state?.lastSpoolSync?.at ? ` Last update: ${new Date(state.lastSpoolSync.at).toLocaleString()}.` : ''}
+        {state?.lastSpoolSync?.error ? ` The last one failed: ${state.lastSpoolSync.error}` : ''}
       </p>
     </ModalDialog>
   );

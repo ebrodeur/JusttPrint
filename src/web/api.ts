@@ -1206,6 +1206,9 @@ export interface BambuddyStatus {
   /** Bambuddy's prints come into the print history every 10 minutes (fork). */
   importPrints: boolean;
   lastPrintSync: BambuddyPrintSync | null;
+  /** Spools imported from Bambuddy are updated every 10 minutes (fork). */
+  syncSpools: boolean;
+  lastSpoolSync: { at?: string; imported?: number; updated?: number; error?: string | null; failedAt?: string } | null;
 }
 
 /** One run of the print import (fork; src/server/bambuddy.js syncPrints). */
@@ -1495,7 +1498,7 @@ export const filament = {
   removeSpool: (id: number) => callAction<boolean>('delete-spool', id),
   importSpoolman: (data: unknown) => callAction<SpoolmanImport>('import-spoolman', data),
   bambuddy: () => callAction<BambuddyStatus>('get-bambuddy'),
-  saveBambuddy: (input: { url?: string; openUrl?: string; apiKey?: string | null; importPrints?: boolean }) =>
+  saveBambuddy: (input: { url?: string; openUrl?: string; apiKey?: string | null; importPrints?: boolean; syncSpools?: boolean }) =>
     callAction<BambuddyStatus>('save-bambuddy', input),
   testBambuddy: () => callAction<{ ok: boolean; message: string }>('test-bambuddy'),
   importBambuddy: (input: { csv?: string; update?: boolean } = {}) => callAction<BambuddyImport>('import-bambuddy', input),
