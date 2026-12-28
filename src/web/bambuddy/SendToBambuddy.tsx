@@ -94,8 +94,11 @@ export function SendToBambuddyButton({ filePaths, id }: { filePaths: string[]; i
                   className="jp-btn jp-btn--primary jp-btn--md"
                   id="jp-bambuddy-open"
                   href={state.sent.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  // One Bambuddy tab, used again by each send: a new tab each time also lost a login
+                  // Bambuddy keeps per tab (without Remember Me). A named tab can only be found again
+                  // without noopener; the referrer still stays out.
+                  target="jp-bambuddy"
+                  referrerPolicy="no-referrer"
                   onClick={close}
                 >
                   <span>Open in Bambuddy</span>

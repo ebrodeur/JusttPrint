@@ -584,6 +584,72 @@ function siteProfileFileName(siteName, profile) {
 }
 
 /**
+ * A file name MakerWorld gives several profiles, told apart by the profile's own name:
+ * "Box Lite - 1x.3mf" (or "Box Lite - 1x (2).3mf") → "Box Lite - 1x (1x A1 mini - 0.2mm).3mf".
+ * Null when the profile has no name, or its name is already the file's.
+ * @param {string} fileName
+ * @param {{ id: string, name?: string | null, nameEnglish?: string | null }} profile
+ */
+function profileVariantName(fileName, profile) {
+  const { safeStem } = require('../core/makerworld');
+  const ext = path.extname(fileName) || '.3mf';
+  const stem = path.basename(fileName, ext).replace(/ \(\d+\)$/, '');
+  const given = profile.nameEnglish || profile.name;
+  if (!given) return null;
+  // Within the 255 bytes a file name may have.
+  const room = Math.min(160, 240 - Buffer.byteLength(`${stem} ()${ext}`, 'utf8'));
+  if (room < 8) return null;
+  const label = safeStem(given, 80, room);
+  if (!label || label.toLowerCase() === stem.toLowerCase()) return null;
+  return `${stem} (${label})${ext}`;
+}
+
+/**
+ * Keeping the site's names, profiles MakerWorld named alike were told apart with a number
+ * ("Box Lite - 1x (2).3mf"): give them their profile's name instead. The library's model moves
+ * with its file. Answers how many moved.
+ * @param {string | null} [key]
+ */
+function renameNumberedProfiles(key = null) {
+  if (!keepSiteNames()) return 0;
+  const rows = table()
+    .prepare(
+      `SELECT f.file_path AS filePath, f.key, f.profile_id AS profileId, d.data
+    FROM site_files f JOIN site_details d ON d.key = f.key WHERE f.named_by_user = 0 ${key ? 'AND f.key = ?' : ''}`
+    )
+    .all(...(key ? [key] : []));
+  let moved = 0;
+  for (const row of rows) {
+    if (!/ \(\d+\)\.[^.\\/]+$/.test(row.filePath) || !fs.existsSync(row.filePath)) continue;
+    let details;
+    try {
+      details = JSON.parse(row.data);
+    } catch (_) {
+      continue;
+    }
+    const profile = (details.profiles || []).find((p) => p.id === row.profileId);
+    const wanted = profile && profileVariantName(path.basename(row.filePath), profile);
+    if (!wanted) continue;
+    const to = path.join(path.dirname(row.filePath), wanted);
+    // Taken by a file, or by a model the library still lists there.
+    if (fs.existsSync(to) || database.db.prepare('SELECT 1 FROM models WHERE filePath = ?').get(to)) continue;
+    try {
+      fs.renameSync(row.filePath, to);
+    } catch (error) {
+      console.warn(`[MakerWorld] Could not rename ${row.filePath}: ${error.message}`);
+      continue;
+    }
+    database.db.transaction(() => {
+      database.db.prepare('UPDATE models SET filePath = ?, fileName = ? WHERE filePath = ?').run(to, path.basename(to), row.filePath);
+      table().prepare('UPDATE site_files SET file_path = ? WHERE file_path = ?').run(to, row.filePath);
+    })();
+    moved++;
+  }
+  if (moved) console.log(`[MakerWorld] Renamed ${moved} print profile(s) numbered like another to their profile's name`);
+  return moved;
+}
+
+/**
  * A new folder for the model inside `parent`, named by the download folder format (name-format.js):
  * "Name", "Name (2)", …; a format with "/" makes the folders above it first (they are not model folders).
  */
@@ -903,6 +969,7 @@ async function download(
 
   // Profiles already downloaded into a folder that can be added to are skipped.
   renameProfileFiles(key);
+  renameNumberedProfiles(key);
   const reused = earlierFolder(key, ctx);
   const have = new Set(
     reused
@@ -938,9 +1005,9 @@ async function download(
       });
       // Named after the model (English title, else title), and the profile when there are several;
       // or, keeping the site's names, as MakerWorld names it.
-      const wantedName = keepSiteNames()
-        ? siteProfileFileName(siteName, profile)
-        : modelFileName(details, '.3mf', details.profiles.length > 1 ? profile : null);
+      let wantedName = keepSiteNames() ? siteProfileFileName(siteName, profile) : modelFileName(details, '.3mf', details.profiles.length > 1 ? profile : null);
+      // Another profile has MakerWorld's name: this one is told apart by its own name, not a number.
+      if (keepSiteNames() && fs.existsSync(path.join(target, wantedName))) wantedName = profileVariantName(wantedName, profile) || wantedName;
       const name = path.basename(placeWithoutReplacing(tempPath, target, wantedName));
       table().prepare('INSERT OR REPLACE INTO site_files (file_path, key, profile_id) VALUES (?, ?, ?)').run(path.join(target, name), key, profile.id);
       saved.push(name);
@@ -1162,6 +1229,8 @@ module.exports = {
   saveTo,
   setProfileGap,
   siteProfileFileName,
+  profileVariantName,
+  renameNumberedProfiles,
   siteFilesTable: table,
   checkFolder,
   finishManualFolder,

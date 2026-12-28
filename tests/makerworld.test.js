@@ -525,6 +525,27 @@ async function main() {
   assert.strictEqual(siteDetails.renameProfileFiles(), 0, 'kept names are never renamed afterwards');
   assert.strictEqual(await siteDetails.renameOlderDownloads({ fetchImpl: world, force: true }), 0);
   assert.deepStrictEqual(fs.readdirSync(keptRun.folder), ['Freedom Gundam 0.2mm.3mf']);
+  // Another profile MakerWorld names the same: told apart by its profile's name, not a number.
+  const second = await siteDetails.download({ url: URL_, folder: kept, profileId: '1' }, { fetchImpl: world });
+  assert.strictEqual(second.folder, keptRun.folder, 'the same folder');
+  assert.deepStrictEqual(second.saved, ['Freedom Gundam 0.2mm (Other profile).3mf']);
+  // One numbered by an earlier version gets its profile's name too; its model moves with it.
+  const numbered = path.join(keptRun.folder, 'Freedom Gundam 0.2mm (2).3mf');
+  const named = path.join(keptRun.folder, 'Freedom Gundam 0.2mm (Other profile).3mf');
+  fs.renameSync(named, numbered);
+  database.db.prepare('UPDATE site_files SET file_path = ? WHERE file_path = ?').run(numbered, named);
+  if (database.db.prepare('SELECT 1 FROM models WHERE filePath = ?').get(named))
+    database.db
+      .prepare("UPDATE models SET filePath = ?, fileName = 'Freedom Gundam 0.2mm (2).3mf', notes = 'kept too' WHERE filePath = ?")
+      .run(numbered, named);
+  else database.db.prepare("INSERT INTO models (filePath, fileName, notes) VALUES (?, 'Freedom Gundam 0.2mm (2).3mf', 'kept too')").run(numbered);
+  assert.strictEqual(siteDetails.renameNumberedProfiles(), 1);
+  assert.ok(fs.existsSync(named) && !fs.existsSync(numbered));
+  assert.strictEqual(database.db.prepare('SELECT notes FROM models WHERE filePath = ?').get(named).notes, 'kept too');
+  assert.strictEqual(siteDetails.renameNumberedProfiles(), 0, 'once');
+  assert.strictEqual(siteDetails.profileVariantName('Box Lite - 1x (2).3mf', { id: '7', name: '1x A1 mini / 0.2mm' }), 'Box Lite - 1x (1x A1 mini 0.2mm).3mf');
+  assert.strictEqual(siteDetails.profileVariantName('Box.3mf', { id: '7', name: 'Box' }), null, 'nothing to add');
+  assert.ok(Buffer.byteLength(siteDetails.profileVariantName(`${'a'.repeat(230)}.3mf`, { id: '7', name: 'b'.repeat(200) }) || '') <= 240, 'never too long');
   assert.strictEqual(siteDetails.siteProfileFileName('', { id: '9', name: 'Fine / detail' }), 'Fine detail.3mf', 'no name from MakerWorld: the profile name');
   assert.strictEqual(siteDetails.siteProfileFileName('../../x.3MF', { id: '9' }), 'x.3mf', 'never a path');
   putSetting('modelFolderFormat', '{site}/{Designer}/{Title}');

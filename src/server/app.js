@@ -170,6 +170,8 @@ async function start() {
   // Before scans and folder watching start: downloaded MakerWorld profiles get today's names.
   try {
     require('./site-details').renameProfileFiles();
+    // Keeping MakerWorld's names: profiles it named alike get their profile's name, not a number.
+    require('./site-details').renameNumberedProfiles();
   } catch (error) {
     console.error('[MakerWorld] Could not rename downloaded print profiles:', error);
   }
