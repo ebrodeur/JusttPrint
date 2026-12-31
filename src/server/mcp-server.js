@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const MCP_PROTOCOL_VERSION = '2025-03-26';
 const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25']);
 const SERVER_NAME = 'justtprint';
+const { REVISION_TOOL_DEFINITIONS, REVISION_TOOL_NAMES } = require('./mcp-revisions');
 
 const TOOL_DEFINITIONS = [
   {
@@ -851,7 +852,9 @@ const TOOL_DEFINITIONS = [
         reset: { type: 'boolean', description: 'Forget the changes, back to what the site gives' }
       }
     }
-  }
+  },
+  // Revising a model with Claude (fork; mcp-revisions.js): drafts in, never a published revision.
+  ...REVISION_TOOL_DEFINITIONS
 ];
 
 function jsonRpcResult(id, result) {
@@ -1101,6 +1104,7 @@ async function callTool(name, args, ctx) {
     case 'update_site_details':
       return ctx.updateSiteDetails(a);
     default:
+      if (REVISION_TOOL_NAMES.has(name) && typeof ctx.callRevisionTool === 'function') return ctx.callRevisionTool(name, a, ctx.baseUrl || '');
       throw new Error(`Unknown tool: ${name}`);
   }
 }
@@ -1118,7 +1122,7 @@ function initializeResult(params, getVersion) {
       version: typeof getVersion === 'function' ? String(getVersion() || '0') : '0'
     },
     instructions:
-      'JusttPrint library MCP. Search and update models, manage tags/print history, find duplicates, scan folders, add models from Printables/Thingiverse/MakerWorld links, pull 3MF metadata, and write thumbnails. Destructive tools (remove_model, trash_file, move_files) require confirm: true. filePath is on disk for local thumbnail rendering.'
+      'JusttPrint library MCP. Search and update models, manage tags/print history, find duplicates, scan folders, add models from Printables/Thingiverse/MakerWorld links, pull 3MF metadata, and write thumbnails. Destructive tools (remove_model, trash_file, move_files) require confirm: true. filePath is on disk for local thumbnail rendering. To improve a model: start_revision, get_revision_context (download its file with curl), then add_draft with notes and upload the changed file with curl; the person reviews, test prints and publishes drafts as revisions on the model page.'
   };
 }
 
@@ -1193,8 +1197,10 @@ async function handleMcpPost(req, res, ctx) {
 
   const messages = Array.isArray(body) ? body : [body];
   const responses = [];
+  // The revision tools answer links that work from where the client is (revision-links.js).
+  const callCtx = Object.assign(Object.create(ctx), { baseUrl: require('./revision-links').baseUrlOf(req) });
   for (const msg of messages) {
-    const response = await handleMcpJsonRpc(msg, ctx);
+    const response = await handleMcpJsonRpc(msg, callCtx);
     if (response) responses.push(response);
   }
 

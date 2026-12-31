@@ -480,6 +480,8 @@ function changeToUndo(changeId) {
 }
 
 module.exports = {
+  fileChanged,
+  keepCurrent,
   listAll,
   TRACKED,
   changeToUndo,

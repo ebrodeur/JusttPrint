@@ -1242,6 +1242,58 @@ export interface BambuddyPrints {
   ignored: { key: string; name: string; count: number }[];
 }
 
+/** A revision of a model (fork; src/server/model-revisions.js). */
+export interface ModelRevision {
+  id: number;
+  revision: string;
+  notes: string;
+  fileName: string;
+  size: number | null;
+  createdAt: string;
+  createdBy: string | null;
+  draftId: number | null;
+  current: boolean;
+}
+
+/** A draft: a candidate file with notes, from Claude (MCP) or a person. */
+export interface RevisionDraft {
+  id: number;
+  state: 'uploading' | 'draft' | 'published' | 'discarded';
+  fileName: string;
+  size: number | null;
+  notes: string;
+  sources: { index: number; fileName: string; size: number }[];
+  revisionId: number | null;
+  createdAt: string;
+  createdBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface RevisionsInfo {
+  model: { id: number; filePath: string };
+  revised: boolean;
+  original: { id: number | null; filePath: string | null; title: string | null; source: string | null; inLibrary: boolean } | null;
+  copies: { id: number; filePath: string; revision: string | null }[];
+  current: string | null;
+  startedAt?: string;
+  revisions: ModelRevision[];
+  drafts: RevisionDraft[];
+}
+
+export const revisionsApi = {
+  get: (filePath: string) => callAction<RevisionsInfo>('get-revisions', filePath),
+  revisedModels: () => callAction<Record<string, string>>('get-revised-models'),
+  start: (filePath: string) => callAction<{ filePath: string; created: boolean; copied: boolean }>('start-revision', filePath),
+  uploadLink: (filePath: string, fileName: string, notes: string) =>
+    callAction<{ draftId: number; url: string; fileName: string }>('revision-upload-link', filePath, fileName, notes),
+  updateDraft: (draftId: number, notes: string) => callAction<RevisionDraft>('update-revision-draft', draftId, notes),
+  discardDraft: (draftId: number) => callAction<{ discarded: boolean }>('discard-revision-draft', draftId),
+  publish: (draftId: number, options: { notes: string; major: boolean }) =>
+    callAction<{ revision: string; filePath: string }>('publish-revision-draft', draftId, options),
+  makeCurrent: (revisionId: number, notes: string) => callAction<{ revision: string; filePath: string }>('make-revision-current', revisionId, notes),
+  downloadLink: (what: { draftId?: number; sourceIndex?: number; revisionId?: number }) => callAction<{ url: string }>('revision-download-link', what)
+};
+
 export const bambuddyPrints = {
   status: () => callAction<BambuddyPrints>('get-bambuddy-prints'),
   sync: () => callAction<BambuddyPrintSync>('sync-bambuddy-prints'),

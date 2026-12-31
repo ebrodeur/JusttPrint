@@ -239,6 +239,9 @@ const NETWORK_IPC_PATH_RULES = {
   'tidy-model-folders': [[0, 'dir']],
   'get-assembly': [[0, 'modelDir']],
   'get-model-history': [[0, 'file']],
+  'get-revisions': [[0, 'file']],
+  'start-revision': [[0, 'file']],
+  'revision-upload-link': [[0, 'file']],
   'replace-model-file': [
     [0, 'file'],
     [1, 'file']
@@ -287,6 +290,11 @@ const MCP_TOOL_PATH_RULES = {
     ['filePaths', 'files']
   ],
   rename_model: [['filePath', 'file']],
+  start_revision: [['filePath', 'file']],
+  get_revision_context: [['filePath', 'file']],
+  add_draft: [['filePath', 'file']],
+  list_drafts: [['filePath', 'file']],
+  get_download_link: [['filePath', 'file']],
   get_site_details: [['filePath', 'file']],
   update_site_details: [['filePath', 'file']],
   pull_3mf_metadata: [

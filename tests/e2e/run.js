@@ -1094,6 +1094,8 @@ async function browserChecks(base, wsUrl, session) {
   const cubeThumbs = (await invoke(base, session, 'get-all-thumbnails', [path.join(LIBRARY, 'Designer A', 'cube.stl')])).result;
   check('rendered thumbnail stored for a model', JSON.stringify(cubeThumbs || '').includes('data:image'), JSON.stringify(cubeThumbs).slice(0, 120));
   await invoke(base, session, 'save-setting', ['hasRunBefore', 'true']);
+  // No "Update Available" message over the checks when GitHub has a newer release than this one.
+  await invoke(base, session, 'save-setting', ['versionCheckPerformedOnStartup', 'true']);
   // And this version's What's New seen (a check below shows it on purpose).
   await invoke(base, session, 'save-setting', ['whatsNewSeen', require(path.join(ROOT, 'package.json')).version]);
 
@@ -2034,6 +2036,54 @@ async function browserChecks(base, wsUrl, session) {
           window.location.hash = `#/model/${encodeURIComponent(file)}`;
         }, cardPath);
         for (const version of kept) await invoke(base, session, 'delete-model-version', [version.id]);
+
+        // Revisions (fork): Revise from the More menu, a draft uploaded through its link, Publish as rev.
+        await page.click('#jp-model-more');
+        await page.click('.jp-menu [role="menuitem"]:has-text("Revise")', { timeout: 5000 }).catch(() => {});
+        await page.waitForSelector('dialog.jp-message-dialog[open]', { timeout: 10000 }).catch(() => {});
+        await page.click('dialog.jp-message-dialog[open] button').catch(() => {});
+        const revised = await page
+          .waitForFunction(
+            () => /Rev 1\.0/.test(document.getElementById('jp-model-page-revision')?.textContent || '') && !!document.getElementById('jp-revisions'),
+            null,
+            {
+              timeout: 10000
+            }
+          )
+          .then(
+            () => true,
+            () => false
+          );
+        const draftLink = (await invoke(base, session, 'revision-upload-link', [cardPath, `e2e draft${path.extname(cardPath)}`, 'Thicker walls'])).result || {};
+        const draftSent = draftLink.url ? (await fetch(`${base}${draftLink.url}`, { method: 'PUT', body: original })).status : 0;
+        const draftShown = await page
+          .waitForFunction(() => /e2e draft/.test(document.getElementById('jp-revision-drafts')?.textContent || ''), null, { timeout: 10000 })
+          .then(
+            () => true,
+            () => false
+          );
+        await page.click('#jp-revision-drafts button:has-text("Publish as Rev 1.1")').catch(() => {});
+        await page.waitForSelector('#jp-revision-dialog[open]', { timeout: 5000 }).catch(() => {});
+        await page.uncheck('#jp-revision-picture').catch(() => {});
+        await page.click('#jp-revision-dialog-ok').catch(() => {});
+        const published = await page
+          .waitForFunction(
+            () =>
+              /Rev 1\.1/.test(document.getElementById('jp-model-page-revision')?.textContent || '') &&
+              /Thicker walls/.test(document.getElementById('jp-revision-log')?.textContent || ''),
+            null,
+            { timeout: 15000 }
+          )
+          .then(
+            () => true,
+            () => false
+          );
+        const revisionInfo = (await invoke(base, session, 'get-revisions', [cardPath])).result || {};
+        check(
+          'Revise, a draft from its upload link, and Publish as rev',
+          revised && draftSent === 200 && draftShown && published && revisionInfo.current === '1.1' && fs.readFileSync(cardPath).equals(original),
+          JSON.stringify({ revised, draftSent, draftShown, published, current: revisionInfo.current })
+        );
 
         // Assembly view: a folder's layout is kept.
         const savedLayout = (await invoke(base, session, 'save-assembly', [folder, { layout: 'laid-out', poses: {} }])).result;

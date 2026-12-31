@@ -952,7 +952,9 @@ function getMcpToolContext() {
     getFilamentStats: async (args) => {
       const stats = require('../core/print-stats').printStatistics(database.db, { months: args.months != null ? Number(args.months) : 12 });
       return { from: stats.from, to: stats.to, currency: stats.currency, filament: stats.filament };
-    }
+    },
+    // Revising a model with Claude (fork; mcp-revisions.js).
+    callRevisionTool: (name, args, baseUrl) => require('./mcp-revisions').callRevisionTool(name, args, baseUrl)
   };
 }
 

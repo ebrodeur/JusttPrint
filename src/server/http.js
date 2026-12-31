@@ -160,6 +160,8 @@ function startHttpServer(port = 5000, localhostOnly = false, options = {}) {
   require('./label-pages').registerLabelPages(expressApp);
   // OrcaSlicer downloads models through short-lived per-file addresses (slicer-links.js).
   registerSlicerFileRoutes(expressApp);
+  // Claude (MCP) and the model page download and upload the files of revisions through short-lived addresses (fork; revision-links.js).
+  require('./revision-links').registerRevisionFileRoutes(expressApp);
   // The failure detector downloads each camera picture through a short-lived address (failure-detection.js).
   require('./failure-detection').registerFrameRoutes(expressApp);
   expressApp.use(auth.requireAuth);

@@ -20,6 +20,7 @@ import { printStatusInfo } from '../components/Badge';
 import { cx } from '../components/Button';
 import { showCategory } from '../pages/CategoriesPage';
 import { effectiveStatus, type PrintModel } from '../print/printStatus';
+import { useRevisionOf } from '../revisions/store';
 
 /** Card and preview height of a JusttPrint 5 card, as CSS variables (library.css). */
 export function tileStyle(position: { width: number; height: number }): CSSProperties {
@@ -793,6 +794,8 @@ function ModelTile({ host, model, common, images, more, current, setRenderSlot }
   const format = formatOf(model);
   const title = cardTitle(model);
   const zipEntry = isZipEntry(model);
+  /** Its current revision when it is revised (fork; revisions/store.ts). */
+  const revision = useRevisionOf(model.filePath);
 
   const preview = (src: string | null) => (
     <div className="thumbnail-container jp-model-card__image">
@@ -935,6 +938,11 @@ function ModelTile({ host, model, common, images, more, current, setRenderSlot }
           {format && (
             <span className="jp-badge" title="File type">
               {format}
+            </span>
+          )}
+          {revision && (
+            <span className="jp-badge jp-model-card__flag jp-model-card__revision" title="Revised: its current revision">
+              Rev {revision}
             </span>
           )}
           {model.fit && (

@@ -32,6 +32,7 @@ import { getSiteDetails, siteModelUrl, type MakerWorldDetails, type SiteDetailsR
 import { ModelFiles } from './ModelFiles';
 import { folderOf } from '../media/media';
 import { extensionOf, isArchive } from '../thumbnails/formats';
+import { RevisionLine, RevisionsPanel, reviseMenuItem, useRevisions } from '../revisions/RevisionsPanel';
 
 /** What the page shows of a model (get-model). */
 type PageModel = PanelModel &
@@ -384,6 +385,9 @@ export function ModelView({
   /** Upload (and files dropped on the page): anything into the model's folder. */
   const modelUpload = useModelUpload(filePath);
   const [dropping, setDropping] = useState(false);
+  /** Its revisions (fork): Rev 1.2, drafts, or the revised copy of an original. */
+  const revisions = useRevisions(filePath);
+  const revised = !!revisions.info?.revised;
 
   const load = useCallback(async () => {
     // The details first (small); the pictures, which can be megabytes, after (the gallery fills in).
@@ -791,12 +795,21 @@ export function ModelView({
             icon: FolderUp,
             onSelect: () => document.getElementById('jp-model-upload-file')?.click()
           },
-          {
-            id: 'version',
-            label: 'Upload New Version…',
-            icon: Upload,
-            onSelect: () => document.getElementById('jp-upload-version-file')?.click()
-          }
+          // A revised model changes by drafts and Publish as rev (its Revisions card), not by a new version.
+          revised
+            ? {
+                id: 'draft',
+                label: 'Add Draft…',
+                icon: Upload,
+                onSelect: () => document.getElementById('jp-revision-draft-file')?.click()
+              }
+            : {
+                id: 'version',
+                label: 'Upload New Version…',
+                icon: Upload,
+                onSelect: () => document.getElementById('jp-upload-version-file')?.click()
+              },
+          ...(revised || revisions.info?.copies.length ? [] : [reviseMenuItem(model.filePath)])
         ]
       : []),
     ...(!online ? [{ id: 'download', label: 'Download', icon: Download, onSelect: () => downloadFile(model.filePath) }] : []),
@@ -826,8 +839,14 @@ export function ModelView({
           )}
           {model.categories?.length ? <CategoryPlace names={model.categories.slice(0, 2)} id="jp-model-page-categories" /> : null}
           {formatAndSize && <span className="jp-model-page__fact">{formatAndSize}</span>}
+          {revised && revisions.info?.current && (
+            <span className="jp-badge jp-model-page__revision" id="jp-model-page-revision" title="Its current revision">
+              Rev {revisions.info.current}
+            </span>
+          )}
         </div>
         {mergedLine}
+        <RevisionLine info={revisions.info} />
       </div>
       <div className="jp-model-page__toolbar" id="jp-model-page-actions">
         {!isArchive(extensionOf(model.filePath)) && <SlicerButton filePath={model.filePath} slicers={slicers} />}
@@ -869,7 +888,7 @@ export function ModelView({
           )}
         />
         {canUpload && <ModelUploadButton upload={modelUpload.upload} busy={modelUpload.busy} id="jp-model-upload" buttonless />}
-        {canUpload && <UploadVersionButton filePath={model.filePath} folder={folderOf(model.filePath)} buttonless />}
+        {canUpload && !revised && <UploadVersionButton filePath={model.filePath} folder={folderOf(model.filePath)} buttonless />}
       </div>
     </header>
   );
@@ -1046,6 +1065,7 @@ export function ModelView({
         <aside className="jp-model-page__side">
           {!online && !compact && <PrintPanel filePath={model.filePath} />}
           {pageDetails}
+          {revised && revisions.info && <RevisionsPanel filePath={model.filePath} info={revisions.info} reload={revisions.reload} />}
           {!online && <KitChecklist target={model.filePath} />}
           {history}
           {!online && !inZip && <PrintedFiles filePath={model.filePath} />}

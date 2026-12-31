@@ -186,6 +186,27 @@ Click **Select** at the top of the Models page (or press Ctrl/⌘ E). A click on
 
 Each model has a status (Unprinted, Want, Queued, Printing, Printed, Failed) and a print log. Logging a print (date, outcome, quantity, printer, parts used, notes) sets the status and adds a dated entry to the history; a successful print counts as a reprint after the first. The **Printed** and **Unprinted** tabs go by the logged prints, not the status alone. For a 3MF with several plates, **Log Print** lists them: a Printed print ticks only the plates you leave ticked in the model's kit, and its notes say which.
 
+### Revisions: improving a model with Claude
+
+Improve a model with Claude, or by hand, and keep each version you settle on as a numbered revision with notes: Rev 1.0, 1.1, 1.2, and 2.0 when you say a change is major.
+
+1. **Start.** On a model's page, **More → Revise…**. A model in **Originals** is never changed: JusttPrint copies it into **Modified**, in a folder with the same name, with its title, designer, source, license, tags, categories and pictures, and links the copy to the original. A model anywhere else is revised in place. The file as it is now is **Rev 1.0**. The original's page says *Revised copy: Rev 1.2 →*; the copy's page says which original it is a copy of.
+2. **Drafts.** A draft is a changed file with notes on what changed and why. It never replaces the model. Claude adds drafts through the MCP server (below), or you add one with **Add Draft** on the model page. Claude may attach source files (such as an OpenSCAD `.scad`), which you can download from the draft.
+3. **Look and test.** Download a draft, slice it, print it. **Notes** changes a draft's notes; **Discard** deletes it.
+4. **Publish.** **Publish as Rev 1.3** makes the draft the model's file, at the same place, so its collections, kits and print history stay. Edit the notes (they're required), tick **Major change** for the next whole number, and leave **Make a new picture** ticked for a fresh thumbnail. Only people publish; Claude can't.
+
+The **Revisions** card on the model page lists the drafts and the log, newest first, each revision with who made it, when, its notes and **Download**. **Make Current** puts an earlier revision back by publishing it again as the next number (*Rev 1.4: Back to Rev 1.2*), so nothing is lost. Cards in the library show **Rev 1.2** on revised models.
+
+Every revision's file is kept for good in the Versions folder (`revisions/`, and drafts in `drafts/`; `JUSTTPRINT_VERSIONS_DIR`), not counted in **Keep versions**. The log is also written next to the model as `<name>.revisions.md`, so it goes with the folder. If the model's file was changed outside JusttPrint (saved over from a slicer, say), that file is kept as an earlier version before the next revision replaces it. A draft of another type (an STL that comes back as a 3MF with print settings) changes the model's file to that type, under the same name. While a model is revised, **Upload New Version** is replaced by **Add Draft**.
+
+**With Claude Code.** Connect Claude Code to JusttPrint's MCP server once, on the computer you use it on, with the API token from **Settings → Integrations → MCP Server** (type the token yourself; never paste it into a chat):
+
+```
+claude mcp add --scope user --transport http justtprint http://<server>:5000/mcp --header "Authorization: Bearer <API token>"
+```
+
+Then ask, for example: *Review the Modular Holder in JusttPrint. The clip snapped on the last print: make it stronger and add a draft.* Claude uses `start_revision`, `get_revision_context` (the model's details, notes, its print history and its original's, failures included, the revision log, and a download link for the file), then `add_draft` with notes, and uploads the file with `curl` to a one-time link. Links last 15 minutes (downloads) or 2 hours (uploads), are for one file each, and need no token. What Claude can change well: anything in a parametric source (OpenSCAD, CadQuery, build123d, or a part it models from scratch), a 3MF's print settings, and simple mesh changes (scaling, holes, cuts, tolerance offsets). A real redesign of someone else's mesh usually means Claude rebuilds the part as a parametric source first.
+
 ## Printing
 
 **What it's for:** planning what to print next (the **Queue**), keeping track of your printers and what is loaded in them (**Printers**), and seeing how your printing went (**Statistics**).
@@ -669,7 +690,7 @@ The key stays in that browser only; **Disconnect** forgets it. To update Grab, d
 
 ### MCP server
 
-AI apps (Claude Code, Claude Desktop, Cursor, VS Code and others) can connect to JusttPrint at `http://<docker-host-ip>:5000/mcp` to search the library, edit tags and metadata, log prints, set thumbnails, list and set categories (`list_categories`, `set_model_category`, `categorize_library`), rename models (`rename_model`), change a model's site details (`get_site_details`, `update_site_details`), add models from Printables, Thingiverse and MakerWorld links (`import_model_links`, with an optional library folder to download the files into), and work with your filament: list and weigh spools (`list_spools`, `get_spool`, `weigh_spool`), check a model against your spools (`check_model_filament`), list what you can print now or on one printer without swapping spools (`what_can_i_print`), see the reorder list (`get_reorder_list`), see and add to the queue (`get_print_queue`, `add_to_queue`), get filament used and its cost (`get_filament_stats`), and log a print with the spools it used (`log_print_event` with `spools`). **Settings → Integrations → MCP Server** shows the setup for the app you pick, with the address and API token filled in. Anyone with the token can read and change your library.
+AI apps (Claude Code, Claude Desktop, Cursor, VS Code and others) can connect to JusttPrint at `http://<docker-host-ip>:5000/mcp` to search the library, edit tags and metadata, log prints, set thumbnails, list and set categories (`list_categories`, `set_model_category`, `categorize_library`), rename models (`rename_model`), change a model's site details (`get_site_details`, `update_site_details`), add models from Printables, Thingiverse and MakerWorld links (`import_model_links`, with an optional library folder to download the files into), and work with your filament: list and weigh spools (`list_spools`, `get_spool`, `weigh_spool`), check a model against your spools (`check_model_filament`), list what you can print now or on one printer without swapping spools (`what_can_i_print`), see the reorder list (`get_reorder_list`), see and add to the queue (`get_print_queue`, `add_to_queue`), get filament used and its cost (`get_filament_stats`), log a print with the spools it used (`log_print_event` with `spools`), and revise models: start revisions, read a model's context, and add drafts (`start_revision`, `get_revision_context`, `add_draft`, `list_drafts`, `update_draft_notes`, `discard_draft`, `get_download_link`; see [Revisions](#revisions-improving-a-model-with-claude); there is no tool to publish). **Settings → Integrations → MCP Server** shows the setup for the app you pick, with the address and API token filled in. Anyone with the token can read and change your library.
 
 ## Keyboard
 

@@ -21,6 +21,7 @@ require('./folders');
 require('./grab');
 require('./model-folders');
 require('./versions');
+require('./revisions');
 require('./hashes');
 require('./link-import');
 require('./download-naming');

@@ -1127,3 +1127,62 @@ dialog.assembly-dialog {
 .jp-clamp__toggle {
   margin-top: var(--jp-space-1);
 }
+
+/* Revisions (fork; revisions/RevisionsPanel.tsx): drafts, then the log. */
+.jp-revisions__current {
+  margin-left: var(--jp-space-2);
+  vertical-align: middle;
+}
+.jp-revisions__heading {
+  margin: var(--jp-space-4) 0 var(--jp-space-2);
+  font-size: var(--jp-text-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jp-text-2);
+}
+.jp-revisions__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-3);
+  margin: 0 0 var(--jp-space-3);
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.jp-revisions__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jp-space-1);
+  padding-bottom: var(--jp-space-3);
+  border-bottom: 1px solid var(--jp-border);
+}
+.jp-revisions__item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.jp-revisions__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--jp-space-1) var(--jp-space-2);
+}
+.jp-revisions__name {
+  min-width: 0;
+}
+.jp-revisions__notes {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--jp-text-ui);
+}
+.jp-revisions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jp-space-1);
+}
+#jp-revision-dialog textarea {
+  width: 100%;
+  min-height: 8rem;
+  resize: vertical;
+  font: inherit;
+}
